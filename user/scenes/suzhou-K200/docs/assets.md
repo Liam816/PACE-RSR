@@ -49,7 +49,7 @@ python -c 'from verify import verify_assets; print(len(verify_assets()))'
 set -eu
 out=$(mktemp -d)
 py="$PWD/.venv/bin/python"
-git archive HEAD:user/scenes/suzhou-K200 config sim/robot.urdf 'sim/*.py' sim/assets/sources sim/assets/robot \
+git archive HEAD config sim/robot.urdf 'sim/*.py' sim/assets/sources sim/assets/robot \
     sim/assets/empty_workshop_2k.hdr sim/assets/checksums.json sim/calibration.json \
     sim/camera_models.json | tar -xf - -C "$out"
 (
