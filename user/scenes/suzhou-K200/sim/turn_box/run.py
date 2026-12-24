@@ -1,6 +1,6 @@
 """Generate a seeded, contact-driven demonstration. Publish only accepted episodes."""
 import argparse
-from preferences import add_kvdb_option, wants_kvdb
+from preferences import add_arm_paths_option, add_kvdb_option, wants_kvdb, write_arm_paths
 from dataclasses import asdict
 import json
 from pathlib import Path
@@ -91,6 +91,7 @@ def main():
     parser.add_argument("--verify",action="store_true",help="Reintegrate an existing episode")
     parser.add_argument("--film",action="store_true",help="Render a six-view review")
     add_kvdb_option(parser)
+    add_arm_paths_option(parser)
     args = parser.parse_args()
     args.kvdb = wants_kvdb(args)
     if not DEFORM:
@@ -113,6 +114,7 @@ def main():
             summary = simulate(Path(tmp),seed)
             print(json.dumps(summary["checks"]["carton"],indent=2))
             Path(tmp).rename(folder)
+    write_arm_paths(args, folder)
     if args.kvdb:
         export(folder, python)
     if args.film:

@@ -8,8 +8,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from build import D
-from preferences import (add_kvdb_option, prepare_head,
-                         wants_kvdb)
+from preferences import (add_arm_paths_option, add_kvdb_option, prepare_head,
+                         wants_kvdb, write_arm_paths)
 from .batch import save
 from .collect_varied import trial
 from .setups import Setup, check_layout, draw, mixed_layout
@@ -77,6 +77,7 @@ def main():
     p.add_argument("--max-attempts",type=int,default=10)
     p.add_argument("--resume",action="store_true")
     add_kvdb_option(p)
+    add_arm_paths_option(p)
     args = p.parse_args()
     if wants_kvdb(args):
         from .kvdb import label_python
@@ -103,6 +104,7 @@ def main():
     save(root/'batch.json',dict(passed=len(rows),total=len(rows),first=args.first,
                                 setup_seed=args.layout_seed,attempt_count=sum(map(len,attempts)),
                                 attempts=attempts,trials=rows))
+    write_arm_paths(args, root)
     if wants_kvdb(args):
         from .kvdb_dataset import export
         export(root, D/'results/kvdb'/f'marvin_{root.name}_kvdb',

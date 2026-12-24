@@ -13,6 +13,7 @@ from build import D, DT, DEFORM, START_Y
 from constraints.core import ContactLog, Episode, require
 from constraints.turn_box import TurnBox
 from physics import record
+from preferences import add_arm_paths_option, write_arm_paths
 from . import arms
 from .controller import Policy
 from .run import visual_check
@@ -172,6 +173,7 @@ def main():
     group.add_argument('--first',type=int,default=FIRST)
     group.add_argument('--from-batch',type=Path,help='Use the saved starting states of all nine trials')
     parser.add_argument('--fixed',action='store_true',help='Reproduce the original fixed grab')
+    add_arm_paths_option(parser)
     args=parser.parse_args()
     require(DEFORM,'Elastic cups required')
     folder=args.folder.resolve()
@@ -197,6 +199,7 @@ def main():
     success=sum(int(r['success']) for r in rows)
     save(folder/'batch.json',dict(**plan,attempts=len(rows),successes=success,
                                  rate=success/len(rows),trials=rows))
+    write_arm_paths(args, folder)
     print('Passed',success,'/',len(rows))
 
 if __name__=='__main__':

@@ -28,7 +28,7 @@ PSR 是 PACE-RSR 的命令行简称。项目面向 Real2Sim2Real，把可复用�
 | 采集一条 15 kg 转箱轨迹 | `./psr run suzhou-K200 rollout -- --seed 1 --entry diverse --data-only` |
 | 全部原版复现任务 | `./psr run suzhou-K200 all` |
 
-`--` 之后的参数原样交给场景脚本，保留原入口的相对路径规则。K200 的 `--dataset` 相对场景根目录，rollout 的 `--output` 相对场景的 `sim/`。采集结果要看 `batch.json` 的 `passed` 和各条的 `success`。K200 新采集默认按批自动保存双相机 KVDB，可用 `--no-kvdb` 单次跳过。KVDB 导出需要带 NumPy、PyArrow 和 LZ4 的 Python，详见[采集说明](user/scenes/suzhou-K200/docs/varied.md)。
+`--` 之后的参数原样交给场景脚本，保留原入口的相对路径规则。K200 的 `--dataset` 相对场景根目录，rollout 的 `--output` 相对场景的 `sim/`。采集结果要看 `batch.json` 的 `passed` 和各条的 `success`。K200 新采集默认按批自动保存双相机 KVDB 和 3D 双臂轨迹图，分别可用 `--no-kvdb` 和 `--no-arm-paths` 单次跳过。KVDB 导出需要带 NumPy、PyArrow 和 LZ4 的 Python，详见[采集说明](user/scenes/suzhou-K200/docs/varied.md)。
 
 ## 两层如何协作
 

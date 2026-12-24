@@ -6,6 +6,7 @@ from scipy.spatial.transform import Rotation
 from build import AJ, ARM, DT, LATERAL, STROKE, TABLE
 from capture23.registration import table
 from physics import record, Engine
+from preferences import add_arm_paths_option, wants_arm_paths
 from tables import DEPTH, DECK_LENGTH, LINE_LENGTH
 from .control import CENTRE, CORNERS, Controller, SEED, pose, scene, spin, visual
 from .review import OUT, FPS
@@ -16,7 +17,7 @@ def require(ok, msg):
         raise RuntimeError(msg)
 
 
-def collect(seed):
+def collect(seed, *, arm_paths=True):
     c=Controller(scene(seed),debug=True)
     c.take()
     c.turn()
@@ -91,10 +92,16 @@ def collect(seed):
     np.savez_compressed(OUT/'actions_1khz.npz',initial_qpos=q[0],dt=DT,seed=seed,
                         ctrl=a['ctrl'][:-1],valves=c.valves[:last])
     (OUT/'metrics.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n')
+    if arm_paths:
+        # Legacy episodes only persist 30 Hz observations. Use all physics states here.
+        from arm_paths import measure, write
+        write(OUT, [measure(m, a, summary, 1)])
     print('Accepted',len(times),'frames',center[-1],error[-1])
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed',type=int,default=SEED)
-    collect(parser.parse_args().seed)
+    add_arm_paths_option(parser)
+    args=parser.parse_args()
+    collect(args.seed, arm_paths=wants_arm_paths(args))

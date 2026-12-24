@@ -24,6 +24,23 @@ def auto_kvdb():
     return _rollout_flag('auto_kvdb')
 
 
+def add_arm_paths_option(parser):
+    parser.add_argument('--arm-paths', action=argparse.BooleanOptionalAction, default=None,
+                        help='Save interactive 3D arm paths and a PNG in the rollout directory')
+
+
+def wants_arm_paths(args):
+    if args.arm_paths is not None:
+        return args.arm_paths
+    return not getattr(args, 'verify', False) and _rollout_flag('auto_arm_paths')
+
+
+def write_arm_paths(args, folder):
+    if wants_arm_paths(args):
+        from arm_paths import export
+        export(folder)
+
+
 def add_kvdb_option(parser):
     parser.add_argument('--kvdb', action=argparse.BooleanOptionalAction, default=None,
                         help='Export a two-camera Marvin v3 dataset (scene default for new batches)')

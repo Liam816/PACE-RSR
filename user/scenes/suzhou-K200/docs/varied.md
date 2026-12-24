@@ -72,9 +72,20 @@
 
 12 月 21 日三组实采共 61 段，开阀期间右臂 ΔJ5 的第 10、50、90 百分位为 −27.7°、−19.2°、−11.4°，持续时间为 5.27、6.00、6.83 秒。手爪水平转过 30° 时，腕部 TCP 的 +Y 净位移分别约 75、129、186 mm。12 月 23 日可观察到关阀后的继续换面。实采只有整手阀位，无法直接标定单杯状态。
 
+## 双臂轨迹图
+
+`scene.json` 的 `rollout.auto_arm_paths` 默认为 `true`，适用于 K200 的新采集和续跑。每个批次在结果目录保存两个文件。
+
+- `arm-paths.html` 是可离线查看的 3D 轨迹。实线表示左臂，虚线表示右臂。可切换双臂、单臂，选择末端 TCP、吸盘中心、J1 至 J7 的关节中心或全部轨迹，用勾选框叠加对比，按“单看”隔离某一条。拖动视图旋转，滚轮缩放，双击复位。时间条按仿真时刻对齐，先结束的轨迹停留在末态。
+- `arm-paths.png` 用相同比例并排展示左右臂 TCP 的空间路径，并列出每条轨迹的时长和双臂路程。两份图按批次内编号使用 [PALETTE](../sim/arm_paths/__init__.py) 的十种颜色。同一条的左右臂同色，第 11 条复用第 1 条的颜色，以此类推。
+
+坐标以 MuJoCo 世界系的毫米表示。每毫秒用实测 `qpos` 正向解算 `TCP_Link_L/R` 和七个关节中心，吸盘中心来自 `pads`。按全部物理采样计算路程。简化显示时保留首末帧，逐毫秒检验按时间线性插值后的三维误差不超过 0.5 mm。肩部 J1、J2 的旋转中心固定，腕部 J5、J6、J7 的中心重合。位置轨迹只描述关节中心的移动，角度变化仍以原始关节数据为准。
+
+`--arm-paths` 和 `--no-arm-paths` 可单次覆盖偏好。关闭 KVDB 不会关闭轨迹图。仅复核时默认跳过，可加 `--arm-paths` 补画。已有 `trajectory.npz` 和 `scene.xml` 的单条或批次可在 `sim/` 下直接运行 `../.venv/bin/python -m arm_paths results/<批次名>`。旧版 `rollout-legacy` 在保存采集结果时直接使用内存中的 1 kHz 数据生成图。
+
 ## 多轨迹 KVDB
 
-`scene.json` 的 `rollout.auto_kvdb` 默认为 `true`。在场景根目录执行 `./rollout.sh` 或 `./rollout-nine.sh --seed 1 --jobs 2` 即可。单次跳过使用 `--no-kvdb`。`--data-only` 省去审阅片，仍会生成 KVDB 需要的两路相机数据。只采物理轨迹可用 `--data-only --no-kvdb`。单独 `--verify` 只重放，已有批次需补导时用 `--verify --output <目录> --kvdb`。完整批次通过验收后写入 `sim/results/kvdb/marvin_<批次名>_kvdb/`。若有失败，保留完整物理结果并停止导出，避免给失败轨迹填写成功标签。
+`scene.json` 的 `rollout.auto_kvdb` 默认为 `true`。在场景根目录执行 `./rollout.sh` 或 `./rollout-nine.sh --seed 1 --jobs 2` 即可。单次跳过使用 `--no-kvdb`。`--data-only` 省去审阅片，仍会生成 KVDB 需要的两路相机数据。只采物理轨迹可用 `--data-only --no-kvdb --no-arm-paths`。单独 `--verify` 只重放，已有批次需补导时用 `--verify --output <目录> --kvdb`。完整批次通过验收后写入 `sim/results/kvdb/marvin_<批次名>_kvdb/`。若有失败，保留完整物理结果并停止导出，避免给失败轨迹填写成功标签。
 
 标签序列化在单独的 Python 进程中运行。优先使用 `KV_PY` 指定的解释器，其次查找场景下的 `.runtime/kvdb/bin/python` 和已有的 Conda `quic` 环境。新机器上若没有这些依赖，可在场景根目录按本次验证过的版本安装一次。以下安装需要访问软件包源。
 

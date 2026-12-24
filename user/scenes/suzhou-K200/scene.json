@@ -2,7 +2,8 @@
   "description": "苏州 K200 双臂转箱 · 自由仿真、实拍配准与重载采集",
   "default_task": "preview",
   "rollout": {
-    "auto_kvdb": true
+    "auto_kvdb": true,
+    "auto_arm_paths": true
   },
   "tasks": {
     "setup": ["setup.sh"],

@@ -12,8 +12,8 @@ import mujoco as mj
 import numpy as np
 
 from build import AJ, D, DT
-from preferences import (add_kvdb_option, prepare_head,
-                         wants_kvdb)
+from preferences import (add_arm_paths_option, add_kvdb_option, prepare_head,
+                         wants_kvdb, write_arm_paths)
 from constraints.core import Episode, require
 from constraints.turn_box import (TABLE_RESERVE_M, MAX_OVERHANG_M, TurnBox,
                                   deck_bounds, deck_margins, transport)
@@ -268,9 +268,10 @@ def main():
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--film',action='store_true',help='Full 30 Hz head stream and grid')
     mode.add_argument('--preview',action='store_true',help='Review the entire trajectory at 3x')
-    mode.add_argument('--data-only',action='store_true',help='Skip review movie. Add --no-kvdb for physics only')
+    mode.add_argument('--data-only',action='store_true',help='Skip review movie. Add --no-kvdb --no-arm-paths for physics only')
     p.add_argument('--verify',action='store_true')
     add_kvdb_option(p)
+    add_arm_paths_option(p)
     args=p.parse_args()
     args.kvdb = wants_kvdb(args)
     if args.kvdb:
@@ -310,6 +311,7 @@ def main():
         passed=sum(r['success'] for r in rows)
         save(out/'batch.json',dict(passed=passed,total=len(rows),first=first,setup_seed=args.setup_seed,trials=rows))
         print('Accepted',passed,'/',len(rows))
+    write_arm_paths(args, out)
     if args.preview:
         from .preview import preview
         preview(out,len(slots),full_speed=3)

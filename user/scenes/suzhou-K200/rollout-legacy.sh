@@ -7,7 +7,7 @@ for arg do
     case "$arg" in
         --kvdb) kvdb=1;;
         --no-kvdb) kvdb=0;;
-        --help|-h) echo '用法  ./rollout-legacy.sh [--seed N] [--kvdb | --no-kvdb]'; exit 0;;
+        --help|-h) echo '用法  ./rollout-legacy.sh [--seed N] [--kvdb | --no-kvdb] [--arm-paths | --no-arm-paths]'; exit 0;;
         *) set -- "$@" "$arg";;
     esac
 done

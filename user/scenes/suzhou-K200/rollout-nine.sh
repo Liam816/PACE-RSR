@@ -19,13 +19,15 @@ case "${1:-}" in
         done
         exec ./rollout.sh --count 9 $format "$@";;
 esac
-usage='用法  ./rollout-nine.sh [--adaptive | --paired | --fixed] [起始种子] [--kvdb | --no-kvdb]'
+usage='用法  ./rollout-nine.sh [--adaptive | --paired | --fixed] [起始种子] [--kvdb | --no-kvdb] [--arm-paths | --no-arm-paths]'
 kvdb=
+paths=
 for arg do
     shift
     case "$arg" in
         --kvdb) kvdb=1;;
         --no-kvdb) kvdb=0;;
+        --arm-paths|--no-arm-paths) paths=$arg;;
         --help|-h) echo "$usage"; exit 0;;
         *) set -- "$@" "$arg";;
     esac
@@ -52,18 +54,18 @@ if [ "$mode" = fixed ]; then out=$base; fi
 if [ "$first" != 20261224 ] || [ -e "$out" ]; then out="$out-$first-$(date +%Y%m%d-%H%M%S)"; fi
 echo "本批结果目录  $PWD/$out"
 case "$mode" in
-    fixed) python -m turn_box.batch "$out" --first "$first" --fixed;;
-    adaptive) python -m turn_box.batch "$out" --first "$first";;
+    fixed) python -m turn_box.batch "$out" --first "$first" --fixed ${paths:+"$paths"};;
+    adaptive) python -m turn_box.batch "$out" --first "$first" ${paths:+"$paths"};;
     paired)
         if [ "$first" != 20261224 ]; then base="results/batch9-$first-fixed"; fi
         if [ ! -e "$base" ]; then
-            python -m turn_box.batch "$base" --first "$first" --fixed
+            python -m turn_box.batch "$base" --first "$first" --fixed ${paths:+"$paths"}
         fi
         python -c 'import json,sys
 b=json.load(open(sys.argv[1]))
 if b.get("adaptive") or b["seeds"]!=list(range(int(sys.argv[2]),int(sys.argv[2])+9)):
     raise ValueError("基准目录中的策略或种子范围不匹配")' "$base/batch.json" "$first"
-        python -m turn_box.batch "$out" --from-batch "$base"
+        python -m turn_box.batch "$out" --from-batch "$base" ${paths:+"$paths"}
         python -m turn_box.paired "$base" "$out";;
 esac
 python -m turn_box.batch_replay "$out"

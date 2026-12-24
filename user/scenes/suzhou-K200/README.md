@@ -25,6 +25,8 @@
 
 K200 的新 rollout 默认同步导出这批数据的 Marvin v3 KVDB。场景开关是 `scene.json` 中的 `rollout.auto_kvdb`。单次跳过用 `--no-kvdb`，只复核现有数据时需显式加 `--kvdb` 才会导出。批量导出见[多轨迹 KVDB](docs/varied.md#多轨迹-kvdb)，旧版单条入口见 [KVDB 导出](docs/turn_box.md#kvdb-导出)。标签序列化需要能加载 NumPy、PyArrow 和 LZ4 的 Python。
 
+每个新批次还会在结果目录生成 [3D 双臂轨迹图](docs/varied.md#双臂轨迹图)。打开 `arm-paths.html` 可旋转、缩放、筛选和回放，`arm-paths.png` 可直接预览。场景开关 `rollout.auto_arm_paths` 与 KVDB 独立，单次跳过用 `--no-arm-paths`。
+
 ## 多标签回归实验
 
 `./rollout.sh --adaptive --film` 保留旧的单条六宫格。详见[旧转箱约束与复现方法](docs/turn_box.md)。
