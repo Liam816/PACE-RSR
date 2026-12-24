@@ -10,7 +10,7 @@
 |---|---|
 | 随机初态、随机动作，完整头部视频 | `./rollout.sh --film` |
 | 分层随机九条，保存原速全程九宫格 | `./rollout-nine.sh --jobs 2` |
-| 复现本批九条，动作种子 1 至 9 | `./rollout-nine.sh --entry diverse --seed 1 --jobs 2 --film --output results/diverse-check` |
+| 按种子 1 至 9 生成新布局 | `./rollout-nine.sh --entry diverse --seed 1 --jobs 2 --film --output results/diverse-check` |
 | 另指定面组合顺序与初态区间的随机种子 | `./rollout-nine.sh --seed 1 --setup-seed 47 --jobs 2 --data-only --output results/shuffled` |
 | 常规组，固定箱姿，连续种子 1 到 9 | `./rollout-nine.sh --pose-seed 42 --seed 1 --entry matched --jobs 2 --data-only --output results/test-matched` |
 | 提前起转，同箱姿和动作种子 | `./rollout-nine.sh --pose-seed 42 --seed 1 --entry near --jobs 2 --preview --output results/test-near` |
@@ -23,7 +23,7 @@
 默认 `--entry diverse`。省略种子时独立生成动作起始种子和布局种子，在 `batch.json` 的 `first` 和 `setup_seed` 留档。复现时传回 `--seed` 和 `--setup-seed`。若只显式指定 `--seed`，按固定分层次序分配箱面与位置区间，位置、角度和动作由每条的连续种子生成。该模式的 `setup_seed` 为 null。失败保留原种子和轨迹。
 
 - 箱体局部 ±X 为短面，±Y 为长面。四个吸附面、四个贴标面必须各自全部覆盖，至少六种吸附面与标签面组合。每组五条吸短面、四条吸长面。其中两条标签在对面，七条在相邻面。换面包含真实的箱体姿态变化和面单放置，起吸时还根据吸盘板法向与已密封杯的位置核验实际吸附面。
-- 在右手能接近的九个区间内独立扰动 X、Y 和偏航。九个箱心按毫米取整后须互异，X 跨度至少 20 mm，Y 跨度至少 110 mm，偏航模 180° 后跨度至少 65°。覆盖不够时在仿真前报错。所有路线仍由右手起吸，朝同一方向转动。区间和面组合为覆盖测试设计，未按实采分布标定。
+- 在右手能接近的九个区间内独立扰动 X、Y 和偏航。九个箱心按毫米取整后须互异，X 跨度至少 20 mm，Y 跨度至少 110 mm，偏航模 180° 后跨度至少 65°。每组九条还要有两只纸箱完全位于滚筒区。新批次给两个短面任务分配远端进场轨迹，X 取 1.352–1.361 m，Y 取 −0.447 至 −0.406 m，偏航取 −78° 至 −74°。按旋转后最靠近接缝的箱角判定是否完全在滚筒区。覆盖不够时在仿真前报错。所有路线仍由右手起吸，朝同一方向转动。区间和面组合为覆盖测试设计，未按实采分布标定。
 - `--pose-seed` 用于固定箱姿回归，与 `diverse` 互斥。未指定入口且传入该参数时选用旧的 `mixed`，固定 −X 起吸、+Y 贴标。`matched`、`near` 和 `far` 也保留这组面，供单独研究动作差异。
 
 旧版近端初始箱心 X 为 1.352–1.372 m，Y 为 −0.300 至 −0.226 m，偏航 −81° 至 −72°。远端 X 为 1.344–1.353 m，Y 为 −0.447 至 −0.406 m，偏航 −78° 至 −74°。两处来箱使用不同接近路径。近端先从箱角上方绕入，远端限制前段转角以避开挡边。这些区间适用于当前工具和 15 kg 任务。任意新初态仍可能因不可达、碰撞、密封不足或回摆超限失败。
@@ -36,7 +36,7 @@
 
 右手送回和居中从高处向外展开，在箱外下降，再水平接近。按 50 ms 间隔求末端位置与姿态的逆解。仿真运行中逐毫秒检查，越限即中止。归档时再通过 `checks.approach` 复核 14 个吸盘、工具硬件和 7 段臂体的碰撞几何与箱体的最近距离。每次重新入场的前 3 秒至少留出 100 mm，至第 4 秒预接触点全程不得触箱。该限值仅用于换手和居中入场。首次取箱和最终有意接触另验。
 
-九条分层任务全部成功时，`--film` 自动输出初始箱姿与桌沿复核图。运行上表的 `results/diverse-check` 命令后，也可从场景根目录独立复核。
+普通单箱任务在整批成功后自动输出初始箱姿和面单图，含 `--data-only`。九条分层任务的 `--film` 另输出桌沿复核图。这里的 `rollout-nine` 用一个箱型做多次试验。要按红框与 ±30° 约束复现九个实测箱型，使用 [rgbd9](rgbd9.md)。运行上表的 `results/diverse-check` 命令后，也可从场景根目录独立复核。
 
 ```sh
 ./rollout.sh --verify --jobs 2 --output results/diverse-check
@@ -44,7 +44,7 @@
 (cd sim && ../.venv/bin/python -m turn_box.setup_audit results/diverse-check)
 ```
 
-- `setups.png` 和 `setups.json` 复核九条完成抽离的轨迹，展示初始箱姿、抽离时实际吸附面、标签面和最朝向相机的侧面顺序。面序按侧面法向与相机方向的水平夹角最小值计算，不能代替面单可见性检测。
+- `setups.png` 和 `setups.json` 展示初始箱姿、抽离时实际吸附面、标签面和最朝向相机的侧面顺序。超过九条的批次从第二页起使用 `setups-02.png` 等文件名。面序按侧面法向与相机方向的水平夹角最小值计算，不能代替面单可见性检测。
 - `table_margins.npz` 的 `margins_m` 逐毫秒记录 −X、−Y、+X、+Y 的有符号余量，正值在桌内。`table-audit.json` 和 `table-audit.png` 从存档场景和轨迹重新投影碰撞箱八角及可见箱体网格，取更小余量。垂直接触、最小底面高度另列。检测覆盖物理采样时刻，不对步间插值。
 - `summary.json` 的 `motion` 是原始抽样，`planned_motion` 是规划参数，`transitions` 记录交接姿态。`raw_forward_mm` 是含纠偏的最大 +X 行程，`correction_mm` 是获准的累计正向增量，`max_outward_mm` 是剩余回摆峰值。
 

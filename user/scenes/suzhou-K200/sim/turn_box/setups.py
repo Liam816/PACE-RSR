@@ -11,6 +11,7 @@ class Setup:
     label: str = '+Y'
     flip: int = 0
     variant: int = -1
+    roller: bool = False
 
     @property
     def long_grip(self):
@@ -43,13 +44,22 @@ def assignment(index, invert=False):
     return Setup(grip,label,flip,variant)
 
 
+def _with_infeed(items):
+    # Only complete packs have a coverage constraint. Retain the four
+    # long-face entries and assign two short-face entries to the far line.
+    if len(items) != 9:
+        return items
+    return [replace(cfg, roller=True) if not cfg.long_grip and cfg.variant in (0, 2)
+            else cfg for cfg in items]
+
+
 def mixed_layout(first, count, setup_seed=None):
     # Adjacent and opposite faces are separate strata. Each nine-pack has
     # four long and five short pickups. The seed sets both order and poses.
     order = (np.arange(count)+first-1)%9
     invert = bool((first-1)//9 % 2)
     if setup_seed is None:
-        return [assignment(int(i),invert) for i in order]
+        return _with_infeed([assignment(int(i),invert) for i in order])
     # Randomize the order and the panel signs independently from arm styles.
     # Shuffle positions *within* each geometry so every nine-pack covers
     # all four physical panels, including both opposite-label routes.
@@ -62,11 +72,19 @@ def mixed_layout(first, count, setup_seed=None):
         panel=assignment(int(i),invert)
         variant=next(long if panel.long_grip else short)
         items.append(replace(panel,variant=int(variant)))
-    return items
+    return _with_infeed(items)
 
 
 def draw(seed, setup):
     from .varied import sample
+    if setup.roller:
+        if setup.long_grip:
+            raise ValueError('Far entry requires a short-side grip')
+        start,s=sample(seed,None,'far')
+        # A longer inward stroke helps counter the loaded carton's mid-turn
+        # rebound. Shift the far approach 8 mm in X without resampling.
+        x = start.x + .008
+        return replace(start,x=x,flip=setup.flip),s
     if setup.long_grip:
         from .long_grip import start_pose
     else:
@@ -91,3 +109,10 @@ def check_layout(cases):
     if (len(np.unique(poses[:,:2].round(3),axis=0))!=9 or np.ptp(poses[:,0])<.020
         or np.ptp(poses[:,1])<.110 or np.ptp(poses[:,2]%180.)<65.):
         raise ValueError("Insufficient initial pose diversity")
+    # Old saved batches have no roller assignment. Preserve their replay.
+    if any(c.roller for c, _ in cases):
+        from build import HALF, SEAM
+        angles = np.radians(poses[:,2])
+        far_edge = poses[:,1] + HALF[0]*abs(np.sin(angles)) + HALF[1]*abs(np.cos(angles))
+        if sum(c.roller and y <= SEAM for (c,_),y in zip(cases,far_edge,strict=True)) < 2:
+            raise ValueError('Expected at least two cartons entirely on rollers')

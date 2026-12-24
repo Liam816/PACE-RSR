@@ -163,7 +163,7 @@ class Policy:
         self.approach=None
         self.detect=Detector(m,[parcel.label(setup.label)])
         self.transitions=[]
-        if setup.variant >= 0:
+        if setup.variant >= 0 and not setup.roller:
             if setup.long_grip:
                 from . import long_grip as planner
             else:

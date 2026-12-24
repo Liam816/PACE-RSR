@@ -27,7 +27,9 @@ MOTION = {
 }
 # Optional recording hooks leave the default engine unchanged. Keep the
 # v1.0 hash above and report the precise revision separately from motion.
+PACE_ENGINE = '665c5f7c93132f8695d22d00e7b5e6dc25ef71cc4e8db6d0dcb655385e298f9c'
 RECORD_REVISIONS = {
+    PACE_ENGINE: 'fbc6a48 (PACE-RSR shared integration and joint limits)',
     '6db7b83031fd4f1113b326417381fbd9c6944ec25896d035805e93016116fa2a':
         'cf8078f (optional contact observer)',
     'da11388ebf7e6ea05daba3c1f081b8c864ff6e126811d3534e7842ab3ba299f2':
@@ -47,6 +49,15 @@ def identity(strict):
         raise ValueError('Motion differs from v1.0. Restore the published capture state arrays.')
     reference=json.loads((ROOT/'config/reference.json').read_text())['six-view']
     expected={SIM/name:sha for name,sha in MOTION.items()}
+    # The PACE-RSR port moved reset, step and both projections out of the
+    # scene. Check the imported modules too when accepting that revision.
+    if digest(SIM/'physics.py') == PACE_ENGINE:
+        shared = ROOT.parents[2]/'foundation/physics'
+        expected.update({
+            shared/'__init__.py': 'cc9f91bb846ea0e61a455dd798d98bd0e33e127a5df343daf648bcd6b3d80389',
+            shared/'limits.py': '60087508fe5c8a27d2ee6b005930c7ded97d681f373106c85f85cc5ee1041061',
+            shared/'mujoco.py': '55d548afa9aaf23260936c7c48b55583383540298ff161ad16fa4ab3b36030a8',
+        })
     expected[SIM/'dec23.xml']=reference['dec23.xml']
     expected[CAPTURE/'capture.npz']=reference['capture.npz']
     expected[SOURCES[1]]=reference['head.mp4']
@@ -61,7 +72,7 @@ def identity(strict):
             continue
         if actual[path]!=wanted and (strict or path not in (CAPTURE/'capture.npz', SOURCES[1])):
             raise ValueError(f'v1.0 reference mismatch for {path}')
-    check['files']={(real_key if p==SOURCES[0] else str(p.relative_to(ROOT))):
+    check['files']={(real_key if p==SOURCES[0] else str(p.relative_to(ROOT, walk_up=True))):
                     {'sha256':actual[p],'match':actual[p]==sha} for p,sha in expected.items()}
     return check
 

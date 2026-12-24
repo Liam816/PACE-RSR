@@ -1,6 +1,10 @@
 """Diverse physical setups, segregated correction windows and normal-speed grids."""
 from dataclasses import replace
+import json
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 import mujoco as mj
 import numpy as np
@@ -15,6 +19,42 @@ from .varied_grid import Readings
 
 
 class Setups(unittest.TestCase):
+    def test_setup_figure_for_single_and_multi_page_batches(self):
+        from . import setup_audit
+        for count in (1, 4, 9, 11):
+            with self.subTest(count=count), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                row = dict(setup={}, start=dict(x=1.35, y=-.3, phi=-76, flip=0, wrist_deg=170.))
+                (root/'batch.json').write_text(json.dumps(dict(total=count, trials=[row]*count)))
+                for i in range(1, count+1):
+                    folder = root/f'{i:02d}'
+                    folder.mkdir()
+                    (folder/'summary.json').write_text(json.dumps(row))
+                with patch.object(setup_audit, 'series', side_effect=lambda folder: folder.name), \
+                     patch.object(setup_audit, 'diagram') as plot:
+                    setup_audit.audit(root)
+                    self.assertEqual(plot.call_count, (count+8)//9)
+                    self.assertEqual(plot.call_args_list[0].args[1].name, 'setups.png')
+                    if count == 11:
+                        self.assertEqual(plot.call_args.args, (['10','11'],root/'setups-02.png'))
+
+    def test_roller_coverage_checks_the_whole_carton(self):
+        from build import HALF, SEAM
+        for salt in (None,0,3,5,41):
+            cases = [(cfg,draw(i,cfg)[0])
+                     for i,cfg in enumerate(mixed_layout(1,9,salt),1)]
+            rollers = [pose for cfg,pose in cases if cfg.roller]
+            self.assertEqual(len(rollers), 2)
+            for pose in rollers:
+                angle = np.radians(pose.phi)
+                extent = HALF[0]*abs(np.sin(angle)) + HALF[1]*abs(np.cos(angle))
+                self.assertLessEqual(pose.y+extent, SEAM)
+        i = next(i for i,(cfg,_) in enumerate(cases) if cfg.roller)
+        cfg,pose = cases[i]
+        cases[i] = (cfg,replace(pose,y=SEAM-.04))
+        with self.assertRaisesRegex(ValueError,'entirely on rollers'):
+            check_layout(cases)
+
     def test_balanced_and_reproducible(self):
         for first in (1,9,27,300):
             for salt in (None,0,10,47):

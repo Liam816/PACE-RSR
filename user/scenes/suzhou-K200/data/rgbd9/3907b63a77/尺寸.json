@@ -1,0 +1,130 @@
+{
+  "id": "3907b63a77",
+  "brand_label": "云南白药",
+  "unit": "m",
+  "axes": {
+    "X": "length (长)",
+    "Y": "height (高, up)",
+    "Z": "depth (深, +Z front)"
+  },
+  "origin": "fitted body center",
+  "source": "RGB multi-view SfM cuboid scaled by registered iPhone LiDAR depth (uint16 mm, confidence == 2), cross-checked with ARKit trajectory & 6 held-out frames; no external ruler measurement",
+  "recommended_precision": "centimetre-level estimate (~3–15 mm depending on surface/box)",
+  "printed_nominal_reference": "手写参考 415×330×355 mm（未作定标约束）",
+  "body_length_depth_height_m": [
+    0.414511,
+    0.324237,
+    0.353755
+  ],
+  "body_length_depth_height_mm": [
+    414.51,
+    324.24,
+    353.75
+  ],
+  "body_xyz_m": [
+    0.414511,
+    0.353755,
+    0.324237
+  ],
+  "collision_mesh": {
+    "scheme": "多帧贴图",
+    "length_depth_height_mm": [
+      414.51,
+      324.24,
+      353.75
+    ],
+    "extents_xyz_m": [
+      0.414511,
+      0.353755,
+      0.324237
+    ],
+    "volume_m3": 0.04754456,
+    "vertices": 8,
+    "triangles": 12,
+    "watertight": true,
+    "convex": true,
+    "mujoco_probes_passed": 12,
+    "mujoco_max_dist_err_m": 5.3279632008379485e-09
+  },
+  "fine_modeling_mesh": {
+    "scheme": "精细建模",
+    "extents_xyz_m": [
+      0.4167794,
+      0.3568908,
+      0.3297652
+    ],
+    "length_depth_height_mm": [
+      416.78,
+      329.77,
+      356.89
+    ],
+    "triangles": 67980,
+    "closed_after_welding": true,
+    "winding_consistent": true,
+    "images_embedded": 3
+  },
+  "blender_native_mesh": {
+    "scheme": "blender",
+    "parts": [
+      "Carton_Body",
+      "Sealing_Tape"
+    ],
+    "extents_xyz_m": [
+      0.416757,
+      0.3566122,
+      0.3294212
+    ],
+    "length_depth_height_mm": [
+      416.76,
+      329.42,
+      356.61
+    ],
+    "triangles": 79900,
+    "closed_after_welding": true,
+    "winding_consistent": true,
+    "blender_check_passed": true,
+    "blender_vs_glb_max_bounds_err_m": 0.0
+  },
+  "calibration": {
+    "pairing_mode": "stray_scanner_1to1_packet_index_verified_by_rgb_depth_edges",
+    "metres_per_depth_count": 0.001,
+    "confidence_used": 2,
+    "depth_kind": "optical_z",
+    "aligned_training_views": 72,
+    "metres_per_scene_unit": 0.991084,
+    "trajectory_metres_per_unit": 1.002802,
+    "surface_ratios": {
+      "horizontal": 0.99108,
+      "walls": 0.99902,
+      "floor": 0.99089
+    }
+  },
+  "holdout_verification": {
+    "check_frames": [
+      91,
+      273,
+      451,
+      635,
+      811,
+      981
+    ],
+    "pnp_median_reproj_px": 0.619,
+    "body_depth_MedAE_mm": 5.06,
+    "body_depth_P90_mm": 8.98,
+    "fine_rgb_mae": 10.89,
+    "fine_edge_px": 2.16,
+    "fine_depth_MedAE_mm": 5.26,
+    "fine_depth_P90_mm": 8.76,
+    "blender_rgb_mae": 10.87,
+    "blender_edge_px": 2.15,
+    "blender_depth_MedAE_mm": 5.26,
+    "blender_depth_P90_mm": 8.74,
+    "collision_depth_MedAE_mm": 5.07,
+    "collision_depth_P90_mm": 9.09
+  },
+  "limitations": [
+    "底面平放地面不可见，视觉贴图由该箱实测纸板底色与纸纹推断（未复制标签），底面几何按平放支撑面封闭。",
+    "未提供外部游标卡尺或卷尺实测长度，绝对尺寸来源于 iPhone LiDAR 实测深度（典型误差约 3–15 mm）。",
+    "未标定质量、质心、装载分布、摩擦系数与转动惯量；碰撞网格仅表达刚体外部包络。"
+  ]
+}

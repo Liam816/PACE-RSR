@@ -21,11 +21,15 @@
 
 任一边悬出 100 mm 即判失败。15 kg 任务每毫秒检查箱角，距桌沿不足 2 mm 就中止，保留失败记录。向桌内纠偏仅限指定手臂在关阀、无密封、单手接触时执行。
 
-运行 `./rollout.sh --film` 生成单条头部视频和物理记录。运行 `./rollout-nine.sh --jobs 2` 生成随机九条和 30 fps 原速九宫格。复现本次分层初态使用 `./rollout-nine.sh --entry diverse --seed 1 --jobs 2 --film --output results/diverse-check`。详见[随机动作与重载验收](docs/varied.md)。
+运行 `./rollout.sh --film` 生成单条头部视频和物理记录。运行 `./rollout-nine.sh --jobs 2` 生成随机九条和 30 fps 原速九宫格。每组至少两箱完全落在滚筒上。指定分层初态种子使用 `./rollout-nine.sh --entry diverse --seed 1 --jobs 2 --film --output results/diverse-check`。详见[随机动作与重载验收](docs/varied.md)。
 
 K200 的新 rollout 默认同步导出这批数据的 Marvin v3 KVDB。场景开关是 `scene.json` 中的 `rollout.auto_kvdb`。单次跳过用 `--no-kvdb`，只复核现有数据时需显式加 `--kvdb` 才会导出。批量导出见[多轨迹 KVDB](docs/varied.md#多轨迹-kvdb)，旧版单条入口见 [KVDB 导出](docs/turn_box.md#kvdb-导出)。标签序列化需要能加载 NumPy、PyArrow 和 LZ4 的 Python。
 
 每个新批次还会在结果目录生成 [3D 双臂轨迹图](docs/varied.md#双臂轨迹图)。打开 `arm-paths.html` 可旋转、缩放、筛选和回放，`arm-paths.png` 可直接预览。场景开关 `rollout.auto_arm_paths` 与 KVDB 独立，单次跳过用 `--no-arm-paths`。
+
+## 九种实测箱体
+
+运行 `./rgbd9.sh`，按箱分层随机布置起点，靠钢桌的短面两个端点都在接缝 ±30 cm 内。正放、顺倾、逆倾各三箱，偏角不超过 30°，面单覆盖四个侧面。完成侧吸、转出面单、拨正、回位，导出主相机九宫格、双臂 3D 轨迹与双相机 KVDB。默认种子为 2468，可先用 `./rgbd9.sh --layout-only --seed 2468` 查看[起点与面单分布](docs/rgbd9-positions.png)。详见[采样、动作生成和复现校验](docs/rgbd9.md)。
 
 ## 多标签回归实验
 

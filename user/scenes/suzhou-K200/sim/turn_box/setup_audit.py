@@ -57,7 +57,7 @@ def series(slot):
 
 
 def diagram(rows,path):
-    W,H=1776,1660
+    W,H=1776,268+464*((len(rows)+2)//3)
     im=Image.new('RGB',(2*W,2*H),'#eff3f6')
     pen=ImageDraw.Draw(im)
     ink,muted,teal,amber='#11293c','#51697a','#007861','#cb5800'
@@ -69,7 +69,7 @@ def diagram(rows,path):
         pen.text(xy((x,y)),t,fill=col,font=font(2*size,weight,latin),anchor=anchor)
     def line(pts,col,width=2):
         pen.line([xy(p) for p in pts],fill=col,width=round(2*width))
-    text(36,49,'K200   /   9 条转箱轨迹',24,muted,620)
+    text(36,49,f'K200   /   {len(rows)} 条转箱轨迹',24,muted,620)
     text(34,109,'初始箱姿与实际吸附面',44,ink,670)
     text(710,65,'俯视图    ·    机器人在下方    ·    同一比例与原点',24,muted)
     for x,col,caption in [(711,amber,'吸附面与吸盘板中心'),(1065,teal,'标签及所在面')]:
@@ -78,7 +78,7 @@ def diagram(rows,path):
     text(1370,115,'X 短面    /    Y 长面',21,muted)
     scale=413.
     for idx,row in enumerate(rows):
-        left=36+574*(idx%3)
+        left=36+574*(idx%3 + (3-min(len(rows),3))/2)
         top=166+464*(idx//3)
         rect([left,top,left+556,top+446],'white',18)
         text(left+19,top+33,row['slot'],28,ink,680,latin=True)
@@ -125,12 +125,22 @@ def diagram(rows,path):
 
 
 def audit(root):
-    slots=[root/f'{i:02}' for i in range(1,10)]
+    batch = json.loads((root/'batch.json').read_text())
+    count = len(batch['trials'])
+    if not count or count != batch['total']:
+        raise ValueError('Incomplete setup batch')
+    slots=[root/f'{i:02}' for i in range(1,count+1)]
     records=[json.loads((slot/'summary.json').read_text()) for slot in slots]
-    check_layout([(Setup(**r['setup']),Start(**r['start'])) for r in records])
+    for offset in range(0, count, 9):
+        cases = [(Setup(**r['setup']), Start(**r['start'])) for r in records[offset:offset+9]]
+        if any(cfg.variant >= 0 for cfg, _ in cases):
+            check_layout(cases)
     rows=[series(slot) for slot in slots]
     save(root/'setups.json',rows)
-    diagram(rows,root/'setups.png')
+    # Keep figures to a readable size for quota-based collections.
+    for offset in range(0, count, 9):
+        name = 'setups.png' if offset == 0 else f'setups-{offset//9+1:02d}.png'
+        diagram(rows[offset:offset+9],root/name)
 
 
 if __name__=='__main__':

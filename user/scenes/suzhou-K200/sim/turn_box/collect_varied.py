@@ -312,6 +312,9 @@ def main():
         save(out/'batch.json',dict(passed=passed,total=len(rows),first=first,setup_seed=args.setup_seed,trials=rows))
         print('Accepted',passed,'/',len(rows))
     write_arm_paths(args, out)
+    if all(r['success'] for r in rows):
+        from .setup_audit import audit as audit_setups
+        audit_setups(out)
     if args.preview:
         from .preview import preview
         preview(out,len(slots),full_speed=3)
@@ -319,9 +322,7 @@ def main():
         from .varied_grid import make
         if len(slots)==9 and all(r.get('setup',{}).get('variant',-1)>=0 and r['success']
                                  for r in rows):
-            from .setup_audit import audit as audit_setups
             from .table_audit import audit as audit_table
-            audit_setups(out)
             audit_table(out,out)
         with ProcessPoolExecutor(min(len(slots),args.jobs)) as pool:
             list(pool.map(render_head,slots))

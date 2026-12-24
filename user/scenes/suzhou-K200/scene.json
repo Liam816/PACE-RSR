@@ -16,6 +16,7 @@
     "all": ["reproduce.sh", "--mode", "all"],
     "rollout": ["rollout.sh"],
     "rollout-nine": ["rollout-nine.sh"],
+    "rgbd9": ["rgbd9.sh"],
     "rollout-legacy": ["rollout-legacy.sh"],
     "render-head": ["render-head.sh"],
     "photorealism": ["photorealism.sh"]

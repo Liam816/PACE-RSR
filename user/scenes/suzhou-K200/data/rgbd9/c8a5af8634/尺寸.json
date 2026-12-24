@@ -1,0 +1,130 @@
+{
+  "id": "c8a5af8634",
+  "brand_label": "海思科·环泊酚注射液",
+  "unit": "m",
+  "axes": {
+    "X": "length (长)",
+    "Y": "height (高, up)",
+    "Z": "depth (深, +Z front)"
+  },
+  "origin": "fitted body center",
+  "source": "RGB multi-view SfM cuboid scaled by registered iPhone LiDAR depth (uint16 mm, confidence == 2), cross-checked with ARKit trajectory & 6 held-out frames; no external ruler measurement",
+  "recommended_precision": "centimetre-level estimate (~3–15 mm depending on surface/box)",
+  "printed_nominal_reference": "箱面未见完整三边标称（纯 LiDAR 定标）",
+  "body_length_depth_height_m": [
+    0.586054,
+    0.332038,
+    0.177248
+  ],
+  "body_length_depth_height_mm": [
+    586.05,
+    332.04,
+    177.25
+  ],
+  "body_xyz_m": [
+    0.586054,
+    0.177248,
+    0.332038
+  ],
+  "collision_mesh": {
+    "scheme": "多帧贴图",
+    "length_depth_height_mm": [
+      586.05,
+      332.04,
+      177.25
+    ],
+    "extents_xyz_m": [
+      0.586054,
+      0.177248,
+      0.332038
+    ],
+    "volume_m3": 0.03449116,
+    "vertices": 8,
+    "triangles": 12,
+    "watertight": true,
+    "convex": true,
+    "mujoco_probes_passed": 12,
+    "mujoco_max_dist_err_m": 7.154867793721098e-09
+  },
+  "fine_modeling_mesh": {
+    "scheme": "精细建模",
+    "extents_xyz_m": [
+      0.5898207,
+      0.1813078,
+      0.3367222
+    ],
+    "length_depth_height_mm": [
+      589.82,
+      336.72,
+      181.31
+    ],
+    "triangles": 64680,
+    "closed_after_welding": true,
+    "winding_consistent": true,
+    "images_embedded": 3
+  },
+  "blender_native_mesh": {
+    "scheme": "blender",
+    "parts": [
+      "Carton_Body",
+      "Sealing_Tape"
+    ],
+    "extents_xyz_m": [
+      0.5896416,
+      0.1811635,
+      0.3364463
+    ],
+    "length_depth_height_mm": [
+      589.64,
+      336.45,
+      181.16
+    ],
+    "triangles": 76652,
+    "closed_after_welding": true,
+    "winding_consistent": true,
+    "blender_check_passed": true,
+    "blender_vs_glb_max_bounds_err_m": 0.0
+  },
+  "calibration": {
+    "pairing_mode": "rgbd_input_auto_timestamp",
+    "metres_per_depth_count": 0.001,
+    "confidence_used": 2,
+    "depth_kind": "optical_z",
+    "aligned_training_views": 72,
+    "metres_per_scene_unit": 1.015888,
+    "trajectory_metres_per_unit": 1.001465,
+    "surface_ratios": {
+      "horizontal": 1.01357,
+      "walls": 1.01796,
+      "floor": 1.01589
+    }
+  },
+  "holdout_verification": {
+    "check_frames": [
+      84,
+      253,
+      423,
+      591,
+      761,
+      929
+    ],
+    "pnp_median_reproj_px": 0.691,
+    "body_depth_MedAE_mm": 3.71,
+    "body_depth_P90_mm": 11.02,
+    "fine_rgb_mae": 12.58,
+    "fine_edge_px": 2.24,
+    "fine_depth_MedAE_mm": 3.55,
+    "fine_depth_P90_mm": 10.06,
+    "blender_rgb_mae": 12.44,
+    "blender_edge_px": 2.22,
+    "blender_depth_MedAE_mm": 3.51,
+    "blender_depth_P90_mm": 9.92,
+    "collision_depth_MedAE_mm": 3.61,
+    "collision_depth_P90_mm": 10.51
+  },
+  "limitations": [
+    "底面平放地面不可见，视觉贴图由该箱实测纸板底色与纸纹推断（未复制标签），底面几何按平放支撑面封闭。",
+    "未提供外部游标卡尺或卷尺实测长度，绝对尺寸来源于 iPhone LiDAR 实测深度（典型误差约 3–15 mm）。",
+    "未标定质量、质心、装载分布、摩擦系数与转动惯量；碰撞网格仅表达刚体外部包络。"
+  ]
+}

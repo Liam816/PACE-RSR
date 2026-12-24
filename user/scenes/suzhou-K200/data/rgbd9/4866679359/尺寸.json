@@ -1,0 +1,130 @@
+{
+  "id": "4866679359",
+  "brand_label": "澳诺·葡萄糖酸钙锌口服溶液",
+  "unit": "m",
+  "axes": {
+    "X": "length (长)",
+    "Y": "height (高, up)",
+    "Z": "depth (深, +Z front)"
+  },
+  "origin": "fitted body center",
+  "source": "RGB multi-view SfM cuboid scaled by registered iPhone LiDAR depth (uint16 mm, confidence == 2), cross-checked with ARKit trajectory & 6 held-out frames; no external ruler measurement",
+  "recommended_precision": "centimetre-level estimate (~3–15 mm depending on surface/box)",
+  "printed_nominal_reference": "箱印标称 530×350×288 mm（右上顶角实拍破损，未作定标约束）",
+  "body_length_depth_height_m": [
+    0.534245,
+    0.352837,
+    0.297219
+  ],
+  "body_length_depth_height_mm": [
+    534.24,
+    352.84,
+    297.22
+  ],
+  "body_xyz_m": [
+    0.534245,
+    0.297219,
+    0.352837
+  ],
+  "collision_mesh": {
+    "scheme": "多帧贴图",
+    "length_depth_height_mm": [
+      534.24,
+      352.84,
+      297.22
+    ],
+    "extents_xyz_m": [
+      0.534245,
+      0.297219,
+      0.352837
+    ],
+    "volume_m3": 0.05602624,
+    "vertices": 8,
+    "triangles": 12,
+    "watertight": true,
+    "convex": true,
+    "mujoco_probes_passed": 12,
+    "mujoco_max_dist_err_m": 6.195052129273626e-09
+  },
+  "fine_modeling_mesh": {
+    "scheme": "精细建模",
+    "extents_xyz_m": [
+      0.5425398,
+      0.2996215,
+      0.3569603
+    ],
+    "length_depth_height_mm": [
+      542.54,
+      356.96,
+      299.62
+    ],
+    "triangles": 75492,
+    "closed_after_welding": true,
+    "winding_consistent": true,
+    "images_embedded": 3
+  },
+  "blender_native_mesh": {
+    "scheme": "blender",
+    "parts": [
+      "Carton_Body",
+      "Sealing_Tape"
+    ],
+    "extents_xyz_m": [
+      0.5410996,
+      0.3001167,
+      0.356621
+    ],
+    "length_depth_height_mm": [
+      541.1,
+      356.62,
+      300.12
+    ],
+    "triangles": 90444,
+    "closed_after_welding": true,
+    "winding_consistent": true,
+    "blender_check_passed": true,
+    "blender_vs_glb_max_bounds_err_m": 0.0
+  },
+  "calibration": {
+    "pairing_mode": "stray_scanner_1to1_packet_index_verified_by_rgb_depth_edges",
+    "metres_per_depth_count": 0.001,
+    "confidence_used": 2,
+    "depth_kind": "optical_z",
+    "aligned_training_views": 72,
+    "metres_per_scene_unit": 0.999012,
+    "trajectory_metres_per_unit": 0.999215,
+    "surface_ratios": {
+      "horizontal": 0.99819,
+      "walls": 1.00111,
+      "floor": 0.99901
+    }
+  },
+  "holdout_verification": {
+    "check_frames": [
+      123,
+      363,
+      607,
+      839,
+      1073,
+      1307
+    ],
+    "pnp_median_reproj_px": 0.607,
+    "body_depth_MedAE_mm": 3.68,
+    "body_depth_P90_mm": 8.07,
+    "fine_rgb_mae": 12.04,
+    "fine_edge_px": 2.33,
+    "fine_depth_MedAE_mm": 3.93,
+    "fine_depth_P90_mm": 8.49,
+    "blender_rgb_mae": 12.02,
+    "blender_edge_px": 2.35,
+    "blender_depth_MedAE_mm": 3.91,
+    "blender_depth_P90_mm": 8.48,
+    "collision_depth_MedAE_mm": 3.73,
+    "collision_depth_P90_mm": 8.15
+  },
+  "limitations": [
+    "底面平放地面不可见，视觉贴图由该箱实测纸板底色与纸纹推断（未复制标签），底面几何按平放支撑面封闭。",
+    "未提供外部游标卡尺或卷尺实测长度，绝对尺寸来源于 iPhone LiDAR 实测深度（典型误差约 3–15 mm）。",
+    "未标定质量、质心、装载分布、摩擦系数与转动惯量；碰撞网格仅表达刚体外部包络。"
+  ]
+}

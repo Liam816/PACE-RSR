@@ -105,6 +105,8 @@ def main():
                                 setup_seed=args.layout_seed,attempt_count=sum(map(len,attempts)),
                                 attempts=attempts,trials=rows))
     write_arm_paths(args, root)
+    from .setup_audit import audit as audit_setups
+    audit_setups(root)
     if wants_kvdb(args):
         from .kvdb_dataset import export
         export(root, D/'results/kvdb'/f'marvin_{root.name}_kvdb',

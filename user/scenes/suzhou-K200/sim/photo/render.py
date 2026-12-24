@@ -35,6 +35,9 @@ class Camera(Head):
         self.shade=np.empty(VOLUME,'f')
         self.kernel=np.ones((3,3),'B')
         self.noise=np.random.default_rng(147).normal(0,.75,VOLUME).astype('f')
+    def trace(self,inputs):
+        """Trace this scene's moving surfaces into the compositing buffers."""
+        self.fn.photoPass(self.studio.scene,*map(ptr,inputs))
     def image(self,i):
         dist,idx=self.depth(i)
         b=self.d.body('carton')
@@ -43,7 +46,7 @@ class Camera(Head):
         active=cv2.dilate(mask,self.kernel)
         inputs=(self.eye,self.direction,self.grid,active,self.materials,box,self.table,
                 self.plate,self.fg,self.delta,self.shade)
-        self.fn.photoPass(self.studio.scene,*map(ptr,inputs))
+        self.trace(inputs)
         # Filter the differential term alone, preserving brush marks on the steel.
         background=(self.plate+cv2.GaussianBlur(self.delta,(13,13),2.1))*self.shade[...,None]
         cover=self.fg[:,:,3:4]
