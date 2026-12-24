@@ -1,0 +1,4 @@
+# Tested with CPython 3.11 in a separate environment for Marvin v3 labels.
+numpy==1.26.4
+pyarrow==22.0.0
+lz4==4.4.5

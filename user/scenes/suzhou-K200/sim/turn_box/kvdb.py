@@ -25,15 +25,20 @@ CAMERAS = {"top": "head", "fisheye_1": "front_fisheye"}
 
 def label_python():
     """Keep the optional Arrow stack separate from the locked simulator environment."""
-    python = os.getenv("KV_PY", sys.executable)
-    if "KV_PY" not in os.environ and os.getenv("CONDA_EXE"):
-        quic = Path(os.environ["CONDA_EXE"]).parents[1] / "envs/quic/bin/python"
-        if quic.is_file():
-            python = str(quic)
+    python = os.getenv("KV_PY")
+    if python is None:
+        # Desktop launches do not necessarily inherit a conda shell.
+        roots = [Path(os.environ["CONDA_EXE"]).parents[1]] if os.getenv("CONDA_EXE") else []
+        roots += [Path("/opt/miniconda3"), Path.home()/"miniconda3",
+                  Path.home()/"miniforge3", Path.home()/"anaconda3"]
+        candidates = [D.parent / ".runtime/kvdb/bin/python"]
+        candidates.extend(base / "envs/quic/bin/python" for base in roots)
+        python = next((str(p) for p in candidates if p.is_file()), sys.executable)
     try:
         subprocess.run([python, "-I", "-c", "import numpy, pyarrow, lz4.frame"], check=True)
     except (OSError, subprocess.CalledProcessError) as exc:
-        raise RuntimeError("Set KV_PY to a Python with numpy>=1.26, pyarrow and lz4") from exc
+        raise RuntimeError("Set KV_PY to a Python with numpy, pyarrow and lz4. "
+                           "See docs/varied.md and config/kvdb-requirements.txt.") from exc
     return python
 
 
@@ -166,7 +171,7 @@ def metadata(folder, dataset, columns):
     head = MODELS["head"]
     for name, key in (("fx", "fx"), ("fy", "fy"), ("cx", "ppx"), ("cy", "ppy"), ("distortion", "coefficients")):
         np.testing.assert_allclose(head[name], calibration[key], rtol=0, atol=1e-12)
-    meta.update(source_dataset=folder.relative_to(D.parent).as_posix(), camera_calibration=calibration,
+    meta.update(source_dataset=os.path.relpath(folder, D.parent), camera_calibration=calibration,
                 converted_frame_count=len(columns["joint_state"]))
     model = dataset / "model"
     model.mkdir()

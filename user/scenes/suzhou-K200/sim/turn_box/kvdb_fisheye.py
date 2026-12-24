@@ -1,4 +1,5 @@
 """Render the calibrated front fisheye at the exact Marvin KVDB observation ticks."""
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -9,6 +10,7 @@ import mujoco as mj
 import numpy as np
 
 from optics import Render
+from photo.engine import sha
 from rollout.review import FF, check_stream
 from .kvdb import CAMERAS, FPS, sample_steps
 
@@ -28,8 +30,23 @@ def render_fisheye(folder, dest):
             raise ValueError(f"Unmatched poses in {folder}")
         qpos = states[ticks]
         del states
-    if not np.isfinite(qpos).all():
-        raise ValueError(f"Nonfinite poses in {folder}")
+    render_poses(model, qpos, dest)
+    hashes = {name: sha(folder/name) for name in ('scene.xml', 'trajectory.npz')}
+    hashes[dest.name] = sha(dest)
+    dest.with_suffix('.json').write_text(json.dumps(dict(frames=len(ticks), sha256=hashes),
+                                                   indent=2)+'\n')
+    return dest
+
+
+def render_poses(model, qpos, dest):
+    """Render already-sampled poses on the caller's 30 Hz image clock."""
+    dest = Path(dest)
+    folder = dest.parent
+    if dest.exists():
+        raise FileExistsError(dest)
+    if qpos.ndim != 2 or qpos.shape[1] != model.nq or not len(qpos) or not np.isfinite(qpos).all():
+        raise ValueError(f"Invalid poses in {folder}")
+    cv2.setNumThreads(1)
 
     engine = Render(model, 2, 2, use_preferences=False)
     data = mj.MjData(model)

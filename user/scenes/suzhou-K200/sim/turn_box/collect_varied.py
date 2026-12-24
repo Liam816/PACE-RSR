@@ -12,6 +12,8 @@ import mujoco as mj
 import numpy as np
 
 from build import AJ, D, DT
+from preferences import (add_kvdb_option, prepare_head,
+                         wants_kvdb)
 from constraints.core import Episode, require
 from constraints.turn_box import (TABLE_RESERVE_M, MAX_OVERHANG_M, TurnBox,
                                   deck_bounds, deck_margins, transport)
@@ -266,15 +268,16 @@ def main():
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--film',action='store_true',help='Full 30 Hz head stream and grid')
     mode.add_argument('--preview',action='store_true',help='Review the entire trajectory at 3x')
-    mode.add_argument('--data-only',action='store_true',help='Skip rendering')
+    mode.add_argument('--data-only',action='store_true',help='Skip review movie. Add --no-kvdb for physics only')
     p.add_argument('--verify',action='store_true')
-    p.add_argument('--kvdb',action='store_true',help='Write the accepted batch as one two-camera Marvin v3 dataset')
+    add_kvdb_option(p)
     args=p.parse_args()
+    args.kvdb = wants_kvdb(args)
     if args.kvdb:
-        if args.data_only:
-            p.error('--kvdb requires the two camera streams')
         from .kvdb import label_python
         label_python()
+    if args.kvdb or args.preview or args.film:
+        prepare_head()
     if args.entry is None:
         args.entry = 'diverse' if args.pose_seed is None else 'mixed'
     if args.entry=='diverse' and args.pose_seed is not None:

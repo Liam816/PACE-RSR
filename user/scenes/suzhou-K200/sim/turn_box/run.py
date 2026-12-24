@@ -1,5 +1,6 @@
 """Generate a seeded, contact-driven demonstration. Publish only accepted episodes."""
 import argparse
+from preferences import add_kvdb_option, wants_kvdb
 from dataclasses import asdict
 import json
 from pathlib import Path
@@ -89,8 +90,9 @@ def main():
     parser.add_argument("--seed",type=int)
     parser.add_argument("--verify",action="store_true",help="Reintegrate an existing episode")
     parser.add_argument("--film",action="store_true",help="Render a six-view review")
-    parser.add_argument("--kvdb",action="store_true",help="Export a Marvin v3 KVDB with two onboard cameras")
+    add_kvdb_option(parser)
     args = parser.parse_args()
+    args.kvdb = wants_kvdb(args)
     if not DEFORM:
         parser.error("This task requires residual vacuum and elastic cups. Enable K200_CUP_DEFORMATION.")
     if args.verify and args.seed is None:

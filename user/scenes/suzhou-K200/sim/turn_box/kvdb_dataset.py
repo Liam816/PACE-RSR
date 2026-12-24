@@ -6,6 +6,7 @@ from pathlib import Path
 import struct
 import subprocess
 import tempfile
+from zipfile import ZipFile, ZIP_STORED
 
 import mujoco as mj
 import numpy as np
@@ -45,10 +46,36 @@ def prepare_cameras(folder, render_missing):
     if render_missing and not fish.exists():
         from .kvdb_fisheye import render_fisheye
         render_fisheye(folder,fish)
+    provenance = fish.with_suffix('.json')
+    if fish.exists() and not provenance.is_file():
+        raise ValueError(f'Cannot verify cached video without {provenance}')
+    if provenance.exists():
+        hashes = json.loads(provenance.read_text())['sha256']
+        for name in ('scene.xml', 'trajectory.npz', fish.name):
+            if hashes[name] != sha(folder/name):
+                raise ValueError(f'Changed fisheye source {folder/name}')
     return {'top':head, 'fisheye_1':fish}
 
 
-def checked_columns(folder, row, paths):
+def pack_dataset(dataset, folder):
+    """Write a checked transport copy next to the trajectory archive."""
+    dest = folder / (dataset.name + '.zip')
+    if dest.exists():
+        raise FileExistsError(dest)
+    with tempfile.TemporaryDirectory(dir=folder) as tmp:
+        path = Path(tmp) / dest.name
+        with ZipFile(path, 'w', compression=ZIP_STORED) as archive:
+            for source in sorted(dataset.rglob('*')):
+                if source.is_file():
+                    archive.write(source, source.relative_to(dataset.parent))
+        with ZipFile(path) as archive:
+            if archive.testzip() is not None:
+                raise IOError(f'Invalid KVDB archive {path}')
+        dest.hardlink_to(path)
+    return dest
+
+
+def checked_columns(folder, row, paths, *, return_start_i=None):
     video = json.loads((folder/'video.json').read_text())
     hashes = video['sha256']
     for name in ('head.mp4','observations.npz','trajectory.npz','scene.xml'):
@@ -62,8 +89,11 @@ def checked_columns(folder, row, paths):
             raise ValueError(f'Unexpected source frame count or rate in {folder}')
         np.testing.assert_array_equal(obs['tick'],ticks)
         np.testing.assert_array_equal(obs['pts'],np.arange(len(ticks))/kvdb.FPS)
-        source = dict(ctrl=a['ctrl'], valves=a['valves'],
-                      return_start_i=row['events']['return_start_i'])
+        if return_start_i is None:
+            return_start_i = row['events']['return_start_i']
+        if not 0 < return_start_i < len(a['time']):
+            raise ValueError(f'Invalid return phase for {folder}')
+        source = dict(ctrl=a['ctrl'], valves=a['valves'], return_start_i=return_start_i)
         states = a['qpos'][ticks]
         np.testing.assert_array_equal(states,obs['qpos'])
         for key in ('ctrl','valves'):
@@ -106,20 +136,40 @@ def verify_cache(dataset, episodes):
 
 
 def export(root, target, *, render_missing=False, expect=None):
-    root, target = root.resolve(), target.resolve()
-    if target.exists():
-        raise FileExistsError(target)
-    python = kvdb.label_python()
     batch = json.loads((root/'batch.json').read_text())
     rows = batch['trials']
     if (not rows or len(rows) != batch['total'] or batch['passed'] != len(rows)
             or (expect is not None and len(rows)!=expect)):
         raise ValueError('Expected a complete, accepted batch')
+    # Fixed-pose regressions deliberately use a single grip and label pair.
+    for offset in range(0,len(rows),9):
+        group = [(Setup(**r['setup']),Start(**r['start'])) for r in rows[offset:offset+9]]
+        if any(cfg.variant >= 0 for cfg, _ in group):
+            check_layout(group)
+    def inspect(folder, row):
+        return check_slot(folder, row), row['events']['return_start_i']
+    simulation = dict(source='K200',mass_kg=15,physics_hz=1000,
+                      cameras={'top':'photo.render.Camera','fisheye_1':'optics.Render(2,2)'})
+    return publish(root, target, rows, task=TASK, simulation=simulation,
+                   inspect=inspect, render_missing=render_missing)
+
+
+def publish(root, target, rows, *, task, simulation, inspect, render_missing=True):
+    """Keep task-specific checks separate from the common Marvin v3 writer."""
+    root, target = root.resolve(), target.resolve()
+    if target.exists():
+        raise FileExistsError(target)
+    if not rows or any(r.get('success') is not True for r in rows):
+        raise ValueError('Will not label incomplete or failed episodes as successful')
     slots = [root/f'{i+1:02}' for i in range(len(rows))]
     if sorted(p for p in root.glob('[0-9][0-9]') if p.is_dir()) != slots:
         raise ValueError('Missing or extra episode directories')
-    for offset in range(0,len(rows),9):
-        check_layout([(Setup(**r['setup']),Start(**r['start'])) for r in rows[offset:offset+9]])
+    checked = []
+    for folder,row in zip(slots,rows,strict=True):
+        if json.loads((folder/'summary.json').read_text()) != row:
+            raise ValueError(f'Incorrect batch entry for {folder}')
+        checked.append(inspect(folder, row))
+    python = kvdb.label_python()
     target.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent,prefix='.marvin-') as tmp:
         dataset = Path(tmp)/'dataset'
@@ -128,11 +178,9 @@ def export(root, target, *, render_missing=False, expect=None):
         columns.mkdir()
         streams, episodes, errors, warnings = [], [], {}, []
         for i, (folder,row) in enumerate(zip(slots,rows,strict=True)):
-            if json.loads((folder/'summary.json').read_text()) != row:
-                raise ValueError(f'Incorrect batch entry for {folder}')
-            info = check_slot(folder,row)
+            info, return_start_i = checked[i]
             paths = prepare_cameras(folder,render_missing)
-            cols, trajectory_hash = checked_columns(folder,row,paths)
+            cols, trajectory_hash = checked_columns(folder,row,paths,return_start_i=return_start_i)
             if i==0:
                 meta = kvdb.metadata(root,dataset,cols)
             n = len(cols['joint_state'])
@@ -155,15 +203,14 @@ def export(root, target, *, render_missing=False, expect=None):
         meta.update(converted_frame_count=sum(e['frames'] for e in episodes),
                     converted_episode_count=len(rows),
                     episode_index_map={str(i):i for i in range(len(rows))},
-                    tasks={'0':TASK},episode_tasks={str(i):[TASK] for i in range(len(rows))},
-                    simulation=dict(source='K200',mass_kg=15,physics_hz=1000,
-                                    cameras={'top':'photo.render.Camera','fisheye_1':'optics.Render(2,2)'},
-                                    episodes=episodes))
+                    tasks={'0':task},episode_tasks={str(i):[task] for i in range(len(rows))},
+                    simulation=dict(simulation,episodes=episodes))
         meta['validation'].update(observed_max_joint_error_deg=errors,joint_warnings=warnings,
                                   passed=True,full_video_decode=True,video_payloads_verified=True)
         save(dataset/'conversion_meta.json',meta)
         dataset.rename(target)
     print('Exported',len(rows),'episodes',meta['converted_frame_count'],'frames to',target)
+    return target
 
 
 if __name__=='__main__':

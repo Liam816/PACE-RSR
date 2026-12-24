@@ -23,13 +23,13 @@
 
 运行 `./rollout.sh --film` 生成单条头部视频和物理记录。运行 `./rollout-nine.sh --jobs 2` 生成随机九条和 30 fps 原速九宫格。复现本次分层初态使用 `./rollout-nine.sh --entry diverse --seed 1 --jobs 2 --film --output results/diverse-check`。详见[随机动作与重载验收](docs/varied.md)。
 
+K200 的新 rollout 默认同步导出这批数据的 Marvin v3 KVDB。场景开关是 `scene.json` 中的 `rollout.auto_kvdb`。单次跳过用 `--no-kvdb`，只复核现有数据时需显式加 `--kvdb` 才会导出。批量导出见[多轨迹 KVDB](docs/varied.md#多轨迹-kvdb)，旧版单条入口见 [KVDB 导出](docs/turn_box.md#kvdb-导出)。标签序列化需要能加载 NumPy、PyArrow 和 LZ4 的 Python。
+
 ## 多标签回归实验
 
 `./rollout.sh --adaptive --film` 保留旧的单条六宫格。详见[旧转箱约束与复现方法](docs/turn_box.md)。
 
 运行 `./rollout-nine.sh --paired`，用上批九条的相同初态复测自适应抓取，生成[头部九宫格视频](sim/results/adaptive9/K200-nine.mp4)和[前后对比](sim/results/adaptive9/compare.md)。只跑旧版自适应策略可用 `./rollout-nine.sh --adaptive`，复现原始固定抓取用 `./rollout-nine.sh --fixed`。[连续试验与数据说明](docs/batch9.md)包含种子、判定、同步方式和复查命令。
-
-使用 `./rollout.sh --kvdb` 导出一条 15 kg 随机轨迹。批量导出见[多轨迹 KVDB](docs/varied.md#多轨迹-kvdb)，旧版单条入口见 [KVDB 导出](docs/turn_box.md#kvdb-导出)。标签序列化需要能加载 NumPy、PyArrow 和 LZ4 的 Python。
 
 ## 一键复现
 

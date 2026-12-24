@@ -8,6 +8,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from build import D
+from preferences import (add_kvdb_option, prepare_head,
+                         wants_kvdb)
 from .batch import save
 from .collect_varied import trial
 from .setups import Setup, check_layout, draw, mixed_layout
@@ -74,7 +76,12 @@ def main():
     p.add_argument("--jobs",type=int,default=3)
     p.add_argument("--max-attempts",type=int,default=10)
     p.add_argument("--resume",action="store_true")
+    add_kvdb_option(p)
     args = p.parse_args()
+    if wants_kvdb(args):
+        from .kvdb import label_python
+        label_python()
+        prepare_head()
     if not (1 <= args.count <= 99) or min(args.jobs,args.max_attempts)<1:
         p.error("count must be 1..99 and jobs and attempts must be positive")
     root = args.output.resolve()
@@ -96,6 +103,10 @@ def main():
     save(root/'batch.json',dict(passed=len(rows),total=len(rows),first=args.first,
                                 setup_seed=args.layout_seed,attempt_count=sum(map(len,attempts)),
                                 attempts=attempts,trials=rows))
+    if wants_kvdb(args):
+        from .kvdb_dataset import export
+        export(root, D/'results/kvdb'/f'marvin_{root.name}_kvdb',
+               expect=args.count, render_missing=True)
 
 
 if __name__=='__main__':

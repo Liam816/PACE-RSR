@@ -74,16 +74,23 @@
 
 ## 多轨迹 KVDB
 
-在场景根目录执行 `./rollout.sh --kvdb` 或 `./rollout-nine.sh --kvdb --seed 1 --jobs 2`。完整批次通过验收后写入 `sim/results/kvdb/marvin_<批次名>_kvdb/`。若有失败，保留完整物理结果并停止导出，避免给失败轨迹填写成功标签。
+`scene.json` 的 `rollout.auto_kvdb` 默认为 `true`。在场景根目录执行 `./rollout.sh` 或 `./rollout-nine.sh --seed 1 --jobs 2` 即可。单次跳过使用 `--no-kvdb`。`--data-only` 省去审阅片，仍会生成 KVDB 需要的两路相机数据。只采物理轨迹可用 `--data-only --no-kvdb`。单独 `--verify` 只重放，已有批次需补导时用 `--verify --output <目录> --kvdb`。完整批次通过验收后写入 `sim/results/kvdb/marvin_<批次名>_kvdb/`。若有失败，保留完整物理结果并停止导出，避免给失败轨迹填写成功标签。
 
-标签序列化需要额外安装了 NumPy、PyArrow 和 LZ4 的 Python。用 `KV_PY` 指定其可执行文件，或者使用当前 Conda 下已有的 `quic` 环境。该进程与锁定的仿真环境分开。若在干净工作区运行下列模块，先在场景根目录执行 `./setup.sh`，然后在 `sim/` 下运行 `sh photo/build.sh` 构建渲染器。在无编译器的 Apple Silicon 交付环境可按 `rollout.sh` 使用随包预编译库。
+标签序列化在单独的 Python 进程中运行。优先使用 `KV_PY` 指定的解释器，其次查找场景下的 `.runtime/kvdb/bin/python` 和已有的 Conda `quic` 环境。新机器上若没有这些依赖，可在场景根目录按本次验证过的版本安装一次。以下安装需要访问软件包源。
+
+```sh
+python3.11 -m venv .runtime/kvdb
+.runtime/kvdb/bin/python -m pip install -r config/kvdb-requirements.txt
+```
+
+从 `psr` 启动时会准备仿真环境。若要在干净工作区直接运行下列 Python 模块，先在场景根目录执行 `./setup.sh`，然后在 `sim/` 下运行 `sh photo/build.sh` 构建渲染器。在无编译器的 Apple Silicon 交付环境可按 `rollout.sh` 使用随包预编译库。
 
 下列命令在 `sim/` 下运行，将已有九条和新采四十条分成两个独立数据集。输入批次目录的名称可替换，目标目录须不存在。
 
 ```sh
 export PATH="$PWD/../.venv/bin:$PWD/../.runtime/ffmpeg/bin:$PATH"
 python -m turn_box.kvdb_dataset results/setup9-1x results/kvdb/marvin_k200_setup9_kvdb --expect 9 --render-missing
-python -m turn_box.collect_set results/diverse40 --first 2026122400 --layout-seed 20261224 --count 40 --jobs 4
+python -m turn_box.collect_set results/diverse40 --first 2026122400 --layout-seed 20261224 --count 40 --jobs 4 --no-kvdb
 python -m turn_box.kvdb_dataset results/diverse40 results/kvdb/marvin_k200_diverse40_kvdb --expect 40 --render-missing
 ```
 

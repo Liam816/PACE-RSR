@@ -15,17 +15,30 @@ case "${1:-}" in
         esac
         format=--film
         for arg do
-            case "$arg" in --preview|--film|--verify|--data-only|--kvdb) format=;; esac
+            case "$arg" in --preview|--film|--verify|--data-only) format=;; esac
         done
         exec ./rollout.sh --count 9 $format "$@";;
 esac
-usage='用法  ./rollout-nine.sh [--paired | --fixed] [起始种子]'
+usage='用法  ./rollout-nine.sh [--adaptive | --paired | --fixed] [起始种子] [--kvdb | --no-kvdb]'
+kvdb=
+for arg do
+    shift
+    case "$arg" in
+        --kvdb) kvdb=1;;
+        --no-kvdb) kvdb=0;;
+        --help|-h) echo "$usage"; exit 0;;
+        *) set -- "$@" "$arg";;
+    esac
+done
 first=${1:-20261224}
 case "$first" in *[!0-9]*) echo "$usage" >&2; exit 2;; esac
 if [ "$#" -gt 1 ]; then echo "$usage" >&2; exit 2; fi
 ./setup.sh
 export PATH="$PWD/.runtime/ffmpeg/bin:$PWD/.venv/bin:$PATH"
 cd sim
+if [ -z "$kvdb" ]; then
+    kvdb=$(python -c 'from preferences import auto_kvdb; print(int(auto_kvdb()))')
+fi
 if xcode-select -p >/dev/null 2>&1 && xcrun --find clang++ >/dev/null 2>&1; then
     sh photo/build.sh
 else
@@ -59,3 +72,6 @@ python -m turn_box.batch_render "$out"
 python -m turn_box.mosaic "$out"
 python -m turn_box.batch_check "$out" --package
 echo "已完成  $PWD/$out/K200-nine.mp4"
+if [ "$kvdb" = 1 ]; then
+    python -m turn_box.kvdb_adaptive "$out"
+fi
