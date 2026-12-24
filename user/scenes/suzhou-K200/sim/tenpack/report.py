@@ -158,6 +158,7 @@ def distribution(records, final=True):
         groups = [[m for m in records if m["id"] == key] for key, _ in CARTONS]
         checks.update(
             complete=sorted(m["slot"] for m in records) == list(SLOTS),
+            unique_xy_mm=len(np.unique(np.rint(positions[:, :2] * 1000), axis=0)) == len(records),
             per_model=Counter(m["id"] for m in records) == {k: 20 for k, _ in CARTONS},
             orientations=len(poses) == 3,
             panels=len(faces) == 4,

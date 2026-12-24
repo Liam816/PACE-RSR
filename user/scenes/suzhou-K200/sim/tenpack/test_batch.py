@@ -69,3 +69,12 @@ class TestTenpack(unittest.TestCase):
         self.assertEqual(len({cfg.label for cfg in configs}), 4)
         self.assertEqual(len({k for k, _ in report.CARTONS}), 10)
         self.assertEqual(len(report.SLOTS), 200)
+
+    def test_same_xy_cell_rejects_different_angles(self):
+        from .spacing import xy
+
+        a = {"scan": {"index": 3}, "initial_pose": [1.28291, -0.57876, 0.934, 1, 0, 0, 0]}
+        b = {"start": {"x": 1.28276, "y": -0.57875, "phi": -87.09}}
+        self.assertEqual(xy(a), xy(b))
+        b["start"]["y"] -= 0.001
+        self.assertNotEqual(xy(a), xy(b))

@@ -17,7 +17,7 @@ from rgbd9.align import PROFILE
 from turn_box import kvdb
 from turn_box.batch import save
 
-from . import cameras, collect, dataset, original, report
+from . import cameras, collect, dataset, original, report, spacing
 
 
 def sample_slot(task):
@@ -113,6 +113,7 @@ def main():
             raise RuntimeError(
                 f"Not filled: {[k for k, ok in zip(report.SLOTS, status) if not ok]}"
             )
+        spacing.deduplicate(root, args.seed)
     complete(root, args.jobs, verify=args.verify, paths=wants_arm_paths(args))
     if wants_kvdb(args):
         with ProcessPoolExecutor(args.render_jobs) as pool:
