@@ -162,7 +162,7 @@ def publish(root, target, rows, *, task, simulation, inspect, render_missing=Tru
     if not rows or any(r.get('success') is not True for r in rows):
         raise ValueError('Will not label incomplete or failed episodes as successful')
     slots = [root/f'{i+1:02}' for i in range(len(rows))]
-    if sorted(p for p in root.glob('[0-9][0-9]') if p.is_dir()) != slots:
+    if {p for p in root.iterdir() if p.is_dir() and p.name.isdecimal()} != set(slots):
         raise ValueError('Missing or extra episode directories')
     checked = []
     for folder,row in zip(slots,rows,strict=True):
