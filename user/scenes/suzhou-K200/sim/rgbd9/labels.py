@@ -253,9 +253,9 @@ def _write(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)+'\n')
 
 
-def verify(i, base=OUT, video=False):
+def verify(i, base=OUT, video=False, *, folder=None):
     """Check alignment before the return command and after the arms go home."""
-    folder = Path(base)/f'{i:02d}'
+    folder = Path(base)/f'{i:02d}' if folder is None else Path(folder)
     summary = json.loads((folder/'summary.json').read_text())
     face = summary.get('label_face', '+Y')
     ev = summary['events']

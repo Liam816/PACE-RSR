@@ -24,7 +24,7 @@ def load(path):
 
 
 def inspect_scan(folder, row, full):
-    i = int(folder.name)
+    i = row['scan']['index']
     scan = meta(i)
     if row['scan']['id'] != IDS[i-1] or row['mass_kg'] != 15 or not row['success']:
         raise ValueError(f'Unmatched or unaccepted scan {folder}')

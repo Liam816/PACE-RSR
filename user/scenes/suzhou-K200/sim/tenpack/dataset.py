@@ -1,0 +1,94 @@
+"""Check and publish all ten carton identities in one Marvin v3 KVDB."""
+
+from zipfile import ZipFile
+
+from rgbd9 import dataset
+from turn_box import kvdb_dataset, parcel
+
+from . import original, report
+
+
+def inspect(folder, row):
+    k = int(folder.name)
+    if k % 10:
+        return dataset.inspect_scan(folder, row, full=True)
+    original.check_slot(folder, row)
+    model = {"index": 10, "id": original.ID, "name": report.CARTONS[9][1]}
+    info = {
+        "slot": folder.name,
+        "scan": model,
+        "events": row["events"],
+        "task": "dual_arm_turn_and_center",
+        "seed": row["seed"],
+        "grip_face": row["grip_face"],
+        "label_face": row["label_face"],
+        "label": parcel.label(row["label_face"]),
+        "route": row["route"],
+        "turn_deg": float(row["rotation"]),
+        "min_transport_seals": row["checks"]["loaded"]["min_seals"],
+        "infeed": report.load(folder / "placement.json")["infeed"],
+    }
+    return info, row["events"]["return_start_i"]
+
+
+def export(root, target):
+    rows = report.load(root / "batch.json")["episodes"]
+    stats = report.load(root / "distribution.json")
+    replay = report.load(root / "replay.json")
+    if not (
+        stats["passed"]
+        and replay["passed"]
+        and len(rows) == len(stats["episodes"]) == len(replay["episodes"]) == 200
+    ):
+        raise ValueError("Require 200 successful, replayed trajectories")
+    for k, row in enumerate(rows, 1):
+        folder = root / f"{k:02d}"
+        if report.load(folder / "replay.json") != replay["episodes"][k - 1]:
+            raise ValueError(f"Mismatched replay {folder}")
+        if stats["episodes"][k - 1]["id"] != report.CARTONS[(k - 1) % 10][0]:
+            raise ValueError(f"Incorrect model assignment {folder}")
+    simulation = {
+        "source": "Suzhou K200",
+        "task_type": "label_turn_square",
+        "mass_kg": 15,
+        "mass_assumed": True,
+        "physics_hz": 1000,
+        "cameras": {
+            "top": "rgbd9.render.ScanCamera / photo.render.Camera",
+            "fisheye_1": "optics.Render(2,2)",
+        },
+        "initial_poses": {k: v for k, v in stats.items() if k != "episodes"},
+    }
+    if not target.exists():
+        kvdb_dataset.publish(
+            root,
+            target,
+            rows,
+            task=dataset.TASK,
+            simulation=simulation,
+            inspect=inspect,
+            render_missing=False,
+        )
+    meta = report.load(target / "conversion_meta.json")
+    episodes = meta["simulation"]["episodes"]
+    for k, item in enumerate(episodes, 1):
+        folder = root / f"{k:02d}"
+        if (
+            item["trajectory_sha256"]
+            != report.load(folder / "video.json")["sha256"]["trajectory.npz"]
+        ):
+            raise ValueError(f"Another dataset already exists at {target}")
+    if meta["converted_episode_count"] != len(episodes) or len(episodes) != 200:
+        raise ValueError(target)
+    kvdb_dataset.verify_cache(target, episodes)
+    archive = root / (target.name + ".zip")
+    if not archive.exists():
+        kvdb_dataset.pack_dataset(target, root)
+    with ZipFile(archive) as z:
+        if (
+            z.testzip() is not None
+            or z.read(target.name + "/conversion_meta.json")
+            != (target / "conversion_meta.json").read_bytes()
+        ):
+            raise ValueError(f"Unverified transport copy {archive}")
+    return target

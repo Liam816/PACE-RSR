@@ -17,6 +17,7 @@
     "rollout": ["rollout.sh"],
     "rollout-nine": ["rollout-nine.sh"],
     "rgbd9": ["rgbd9.sh"],
+    "tenpack": ["tenpack.sh"],
     "rollout-legacy": ["rollout-legacy.sh"],
     "render-head": ["render-head.sh"],
     "photorealism": ["photorealism.sh"]

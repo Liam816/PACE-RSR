@@ -447,7 +447,7 @@ def measure_pose(q):
     )
 
 
-def generate(m, i, s, face="+Y"):
+def generate(m, i, s, face="+Y", *, guard=None):
     """Choose joint controls from state at each rest. Never set the free joint."""
     from . import full_square, turns, return_turn
 
@@ -464,6 +464,8 @@ def generate(m, i, s, face="+Y"):
     for stage in path + ["square_i"]:
         while engine.i < len(cmd):
             engine.step((False, ev["on_i"] <= engine.i < ev["off_i"]))
+            if guard is not None and (engine.i % 10 == 0 or engine.breaks):
+                guard(engine, ev)
         pose = measure_pose(engine.d.qpos)
         poses.append(pose)
         print(f"{i:02d} {stage}", pose, flush=True)
@@ -709,7 +711,7 @@ def mechanical_checks(m, a, ev):
     return dict(passed=not failures, failures=failures, **details)
 
 
-def replay(task):
+def replay(task, *, slot=None):
     """Re-integrate saved controls and compare every archived array."""
     import hashlib
     import json
@@ -717,7 +719,7 @@ def replay(task):
     from .physics_run import integrate, save
 
     i, out, _ = task
-    folder = out / f"{i:02d}"
+    folder = out / f"{slot or i:02d}"
     summary = json.loads((folder / "summary.json").read_text())
     for filename in ["scene.xml", "trajectory.npz"]:
         if summary["sha256"][filename] != hashlib.sha256((folder / filename).read_bytes()).hexdigest():

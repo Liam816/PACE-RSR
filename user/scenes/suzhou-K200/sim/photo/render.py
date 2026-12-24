@@ -48,20 +48,24 @@ class Camera(Head):
                 self.plate,self.fg,self.delta,self.shade)
         self.trace(inputs)
         # Filter the differential term alone, preserving brush marks on the steel.
-        background=(self.plate+cv2.GaussianBlur(self.delta,(13,13),2.1))*self.shade[...,None]
-        cover=self.fg[:,:,3:4]
-        im=self.fg[:,:,:3]+background*(1-cover)
-        im=np.clip(im*float(self.gain(i)),0,255).astype('uint8')
+        im=cv2.GaussianBlur(self.delta,(13,13),2.1)
+        im+=self.plate
+        im*=cv2.merge((self.shade,)*3)
+        channels=cv2.split(self.fg)
+        im*=cv2.merge((1-channels[3],)*3)
+        im+=cv2.merge(channels[:3])
+        im*=float(self.gain(i))
+        im=np.clip(im,0,255,out=im).astype('uint8')
         im=self.seams.apply(im,idx,dist)
         im=self.hose.apply(self.d,im,np.minimum(dist,self.table[:,:,0]))
         # Apply lens transfer and ISP to new geometry only. The fixed radiance
         # plate already passed through the real sensor once.
         blur=cv2.GaussianBlur(im,(5,5),.655)
         soft=cv2.addWeighted(blur,1.33,cv2.GaussianBlur(blur,(7,7),1.32),-.33,0)
-        im[active>0]=soft[active>0]
+        cv2.copyTo(soft,active,im)
         im=self.shutter.apply(im,idx,i)
         noise=np.roll(self.noise, (i*23,i*7),axis=(0,1))
-        im=cv2.add(im,np.broadcast_to(noise[...,None],im.shape),dtype=cv2.CV_8U)
+        im=cv2.add(im,cv2.merge((noise,)*3),dtype=cv2.CV_8U)
         if not np.array_equal(self.q[i],self.d.qpos):
             raise RuntimeError(f'Unexpected motion mutation at {i}')
         return im,mask

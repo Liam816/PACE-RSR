@@ -44,11 +44,24 @@ def stages(ev):
 
 def nearing(m,i,pose):
     x,y,a = pose
+    if i in (2, 6, 9):
+        # Leave room on the deck for the long diagonal and keep the left
+        # cup array below the top edge on the shallower cartons.
+        return align(m, x, y, a, cx=1.264, start_x=1.260, z=.133, dip=24.,
+                     end=.345, angle=-90., trim=-93.)
     return align(m,x,y,a,cx=1.252,start_x=1.245,z=.189,end=.275,angle=-91,trim=-97.)
 
 
 def square_near(m,i,pose):
     x,y,a = pose
+    if i in (2, 6, 9):
+        # The right wrist would approach full extension at the usual
+        # contact point. Approach farther inboard and turn the pad through
+        # the remaining angle to square the box with the vacuum off.
+        return full_square.stroke(m, i, x, y, 90.+a, target_yaw=0., z=.130,
+                                  offset=-.072, dx=-.003, finish=1.339,
+                                  angle=-1., early=15., trim=7.7 if i == 9 else 8.6,
+                                  head=.44, extra=-.008, dip=-23.)
     return full_square.stroke(m,i,x,y,90.+a,target_yaw=0.,z=.165,offset=-.009 if i in (4,8) else -.027,
                              dx=-.003,finish=1.339,angle=-1.,early=17.,trim=1.25 if i in (4,8) else 1.65,
                              head=.29,extra=.0002)

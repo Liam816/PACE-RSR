@@ -27,7 +27,9 @@ K200 的新 rollout 默认同步导出这批数据的 Marvin v3 KVDB。场景开
 
 每个新批次还会在结果目录生成 [3D 双臂轨迹图](docs/varied.md#双臂轨迹图)。打开 `arm-paths.html` 可旋转、缩放、筛选和回放，`arm-paths.png` 可直接预览。场景开关 `rollout.auto_arm_paths` 与 KVDB 独立，单次跳过用 `--no-arm-paths`。
 
-## 九种实测箱体
+## 多箱型批量采集
+
+运行 `./tenpack.sh` 采集 10 种箱型各 20 条完整轨迹，默认保存双相机 KVDB、起点与面单分布、全部及分箱型 3D 轨迹。参见[十箱采集与断点续跑](docs/tenpack.md)。
 
 运行 `./rgbd9.sh`，按箱分层随机布置起点，靠钢桌的短面两个端点都在接缝 ±30 cm 内。正放、顺倾、逆倾各三箱，偏角不超过 30°，面单覆盖四个侧面。完成侧吸、转出面单、拨正、回位，导出主相机九宫格、双臂 3D 轨迹与双相机 KVDB。默认种子为 2468，可先用 `./rgbd9.sh --layout-only --seed 2468` 查看[起点与面单分布](docs/rgbd9-positions.png)。详见[采样、动作生成和复现校验](docs/rgbd9.md)。
 

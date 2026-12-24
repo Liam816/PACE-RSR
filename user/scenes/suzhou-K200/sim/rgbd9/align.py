@@ -47,7 +47,10 @@ def adjust(rgb, tags, lut):
     # No changes to the measured cardboard or static radiance. Filter the
     # correction at mixed pixels instead of introducing new ID edges.
     v = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    shift = cv2.GaussianBlur(lut[tags, v], (5, 5), .78)
+    # Flatten the lookup table. Negative tag -1 wraps to the static plate.
+    indices = tags.astype(np.int32)*256 + v
+    offsets = np.take(lut.reshape(-1, 3), indices, axis=0, mode="wrap")
+    shift = cv2.GaussianBlur(offsets, (5, 5), .78)
     return cv2.add(rgb, shift, dtype=cv2.CV_8U)
 
 

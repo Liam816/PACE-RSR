@@ -29,7 +29,11 @@ def metric_pose(q):
 
 def footprint(i, pose):
     x, y, yaw = pose
-    a, b = assets.half(i)[:2]
+    if i==10:
+        from build import HALF
+        a,b=HALF[:2]
+    else:
+        a, b = assets.half(i)[:2]
     c, s = np.cos(np.deg2rad(yaw)), np.sin(np.deg2rad(yaw))
     return np.array([[a,b], [-a,b], [-a,-b], [a,-b]]) @ [[c,s],[-s,c]] + [x,y]
 

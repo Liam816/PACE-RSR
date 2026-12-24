@@ -64,7 +64,8 @@ def render(folder):
             if array.ndim and len(array) == len(t):
                 obs[key] = array[tick]
     cam = ScanCamera(obs['qpos'], model)
-    np.testing.assert_allclose(cam.half, assets.half(int(folder.name)), atol=1e-7)
+    scan_index = summary['scan']['index']
+    np.testing.assert_allclose(cam.half, assets.half(scan_index), atol=1e-7)
     tmp = folder/'head.tmp.mp4'
     args = [str(FF/'ffmpeg'), '-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
             '-s','640x480','-framerate',str(FPS),'-i','-','-vf',
@@ -94,7 +95,7 @@ def render(folder):
     tmp.replace(folder/'head.mp4')
     info = dict(camera='head', width=640, height=480, fps=FPS, frames=n,
                 last_tick=int(tick[-1]), min_visible_carton_px=min(counts),
-                scan=assets.meta(int(folder.name)), profile_sha256=sha(PROFILE),
+                scan=assets.meta(scan_index), profile_sha256=sha(PROFILE),
                 sha256={p:sha(folder/p) for p in (
                     'scene.xml','trajectory.npz','observations.npz','head.mp4')})
     (folder/'video.json').write_text(json.dumps(info, ensure_ascii=False, indent=2)+'\n')
