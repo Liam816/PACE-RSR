@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""PACE-RSR · Real2Sim2Real"""
+import argparse
+from pathlib import Path
+import shutil
+import sys
+
+from foundation.scene import Scene, identifier
+
+ROOT = Path(__file__).resolve().parent
+SCENES = ROOT / "user/scenes"
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("list", help="列出本地场景")
+    for command, help_text in (("show", "查看任务与渲染配置"), ("new", "从 MJCF 模板创建场景"),
+                               ("run", "运行场景，使用 -- 分隔传给场景脚本的参数")):
+        sub = commands.add_parser(command, help=help_text)
+        sub.add_argument("scene", help="user/scenes 下的场景目录名")
+        if command == "run":
+            sub.add_argument("task", nargs="?", help="省略时使用场景的 default_task")
+            sub.add_argument("--profile", help="选用场景的渲染配置")
+    split = argv.index("--") if "--" in argv else len(argv)
+    args = parser.parse_args(argv[:split])
+    extra = argv[split+1:]
+    if args.action != "run" and extra:
+        parser.error("只有 run 可以转发参数")
+    try:
+        if args.action == "list":
+            for file in sorted(SCENES.glob("*/scene.json")):
+                try:
+                    scene = Scene.load(file.parent)
+                    print(f"{scene.root.name}\t{scene.description}")
+                except (ValueError, OSError) as exc:
+                    print(f"{file.parent.name}\t配置错误 {exc}", file=sys.stderr)
+            return 0
+
+        path = SCENES / identifier(args.scene)
+        if args.action == "new":
+            if path.exists():
+                parser.error(f"目录已存在 {path}")
+            shutil.copytree(ROOT / "templates/mjcf", path, ignore=shutil.ignore_patterns("__pycache__"))
+            print(f"已创建 {path}\n./psr run {args.scene}")
+            return 0
+
+        scene = Scene.load(path)
+        if args.action == "show":
+            print(scene.description, scene.root, sep="\n")
+            print(f"任务（默认 {scene.default_task}）")
+            for name, params in scene.tasks.items():
+                print(f"  {name:16} {' '.join(params)}")
+            print(f"渲染配置（默认 {scene.default_profile}）")
+            for name, options in scene.profiles.items():
+                print(f"  {name:16} {options or '沿用任务设置'}")
+            return 0
+        return scene.run(args.task, args.profile, extra)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

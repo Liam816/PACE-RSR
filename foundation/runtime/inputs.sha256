@@ -1,0 +1,16 @@
+8117a9675c7f768dd1e2c1ecd969091a2917b274d16e5cd41871bcd3bd142024  requirements-macos-arm64.lock
+7d695b6747ae5f593d90c859ec7bb3010543cf3ad6618861caf031c19f601ff4  requirements.txt
+bd39bae8107dbae8f5c5c18ba024301d70c564462c3d872b0e59f6558993fbc0  vendor/runtime/camera-macos-arm64.dylib
+7f39f216eee574da8d448529ac8815358af91c56f15ba895c87cb12777499403  vendor/runtime/camera-wrist-macos-arm64.dylib
+9c62f1c0ffeaef18d6eca2e5446d0e783dce88287f054c385791a7472057f292  vendor/runtime/ffmpeg-macos-arm64.tar.gz
+718a87bf84d81cb81355488ca37be1f66c2252304be2090721016948de96e7ca  vendor/runtime/python-macos-arm64.tar.gz
+05a2f4736aad8aebf74a2813b8293f71e0550401fb33abd4f284e822314549a5  vendor/wheels/macos-arm64/drjit-1.5.0-cp313-cp313-macosx_11_0_arm64.whl
+664b45deedd4eceba6999a2f2dbec53fb76cb49b3c6291fb6413eead0e748356  vendor/wheels/macos-arm64/glfw-2.11.1-py2.py3-none-macosx_11_0_arm64.whl
+ab829531fa2766510ffc0d5f53bb91267b049e06854d97531a0fc591207debc2  vendor/wheels/macos-arm64/mitsuba-3.9.1-cp313-cp313-macosx_11_0_arm64.whl
+085b790f38081a12cea7c3dfede8c2129d4048288c227463e55387b157646279  vendor/wheels/macos-arm64/mujoco_core-4.1.0-cp313-cp313-macosx_11_0_arm64.whl
+8e4549f8a3c6d13d55041925e912bfd834285ef1dd64d6bc7d542583355e2e98  vendor/wheels/macos-arm64/numpy-2.4.2-cp313-cp313-macosx_14_0_arm64.whl
+caf60c071ec391ba51ed00a4a920f996d0b64e3e46068aac1f646b5de0326a19  vendor/wheels/macos-arm64/opencv_python-4.13.0.92-cp37-abi3-macosx_13_0_arm64.whl
+db44d5c160a90df2d24a24760bbd37607d53da0b34fb546c4c232af7192298ac  vendor/wheels/macos-arm64/pillow-12.1.0-cp313-cp313-macosx_11_0_arm64.whl
+0defe8fb3b230d6e29e19c0527825d2a49bef2837be0c5a0b41885e14b05624f  vendor/wheels/macos-arm64/pyopengl-4.0.0-py3-none-any.whl
+9fad7d3578c877d606b1150135c2639e9de9cecd3705caa37b66862977cc3e72  vendor/wheels/macos-arm64/scipy-1.17.0-cp313-cp313-macosx_14_0_arm64.whl
+bcc082ced94610ecd2c09b031431d0f3ad74352525e23a41b5688a2897b3e3e0  vendor/wheels/macos-arm64/trimesh-4.11.1-py3-none-any.whl

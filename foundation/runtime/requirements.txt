@@ -1,0 +1,10 @@
+mujoco-core[rendering]==4.1.0
+glfw==2.11.1
+PyOpenGL==4.0.0
+numpy==2.4.2
+scipy==1.17.0
+opencv-python==4.13.0.92
+Pillow==12.1.0
+mitsuba==3.9.1
+drjit==1.5.0
+trimesh==4.11.1

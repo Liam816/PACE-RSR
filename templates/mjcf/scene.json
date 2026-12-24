@@ -1,0 +1,14 @@
+{
+  "description": "MJCF 单摆 · 自由运动与相机预览",
+  "default_task": "preview",
+  "tasks": {
+    "preview": ["run.sh"]
+  },
+  "rendering": {
+    "default": "fast",
+    "profiles": {
+      "fast": {"samples": 1, "rays": 1, "static_cache": false},
+      "quality": {"samples": 4, "rays": 4, "static_cache": false}
+    }
+  }
+}

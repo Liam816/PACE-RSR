@@ -1,0 +1,15 @@
+<mujoco model="pendulum">
+  <option timestep="0.002"/>
+  <worldbody>
+    <camera name="front" pos="0 -2.4 1.15" xyaxes="1 0 0 0 0.22 1" fovy="38"/>
+    <geom type="plane" size="2 2 0.05"/>
+    <geom type="box" pos="0 0.18 0.05" size="0.58 0.32 0.05" rgba="0.16 0.22 0.28 1"/>
+    <geom type="box" pos="0 0.18 0.65" size="0.045 0.045 0.55" rgba="0.24 0.32 0.40 1"/>
+    <geom type="cylinder" fromto="0 0.18 1.2 0 0.05 1.2" size="0.06" rgba="0.26 0.35 0.45 1"/>
+    <body name="pendulum" pos="0 0 1.2" euler="0 45 0">
+      <joint name="hinge" type="hinge" axis="0 1 0" damping="0.04"/>
+      <geom type="capsule" fromto="0 0 0 0 0 -0.82" size="0.018" mass="0.1" rgba="0.10 0.43 0.58 1"/>
+      <geom type="sphere" size="0.11" pos="0 0 -0.82" mass="1" rgba="0.94 0.37 0.08 1"/>
+    </body>
+  </worldbody>
+</mujoco>

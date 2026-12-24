@@ -1,0 +1,13 @@
+* -text
+*.py diff=python
+*.sh diff
+*.md diff
+*.json diff
+*.xml diff
+*.cpp diff
+*.whl binary
+*.gz binary
+*.npz binary
+*.mp4 binary
+*.glb binary
+*.STL binary
