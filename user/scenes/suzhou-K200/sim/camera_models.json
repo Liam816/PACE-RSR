@@ -1,0 +1,79 @@
+{
+  "head": {
+    "link": "Head_Camera_Link",
+    "projection": "perspective",
+    "resolution": [
+      640,
+      480
+    ],
+    "fx": 388.0867919921875,
+    "fy": 387.92779541015625,
+    "cx": 320.5865783691406,
+    "cy": 237.3192138671875,
+    "distortion": [
+      -0.05066757649183273,
+      0.055287666618824005,
+      -0.0011481511173769832,
+      0.0003870658401865512,
+      -0.017188938334584236
+    ],
+    "lens": "rs_inverse_brown_conrady",
+    "source": "KVDB active head color stream, RealSense D457 per recorder configuration. Rigid correction fitted at lift 0.660 m, yaw 0 and pitch 30 deg.",
+    "offset_m": [
+      -0.009674244470991985,
+      -0.005814832214710686,
+      -0.010450643429755324
+    ],
+    "rotation_xyzw": [
+      -0.0009033669993854758,
+      -0.0005223375440213819,
+      -0.005714561308294798,
+      0.9999831272979601
+    ],
+    "host_read_minus_pose_ms": 33.730056728422525,
+    "effective_fov_deg": [
+      79.8248210454386,
+      64.13037084685558
+    ]
+  },
+  "front_fisheye": {
+    "link": "Front_Fisheye_Camera_Link",
+    "projection": "fisheye",
+    "resolution": [
+      640,
+      480
+    ],
+    "fx": 211.05657681839023,
+    "fy": 211.05657681839023,
+    "cx": 309.9716978539305,
+    "cy": 219.90719394981576,
+    "distortion": [
+      -0.2034352134642695,
+      0.019732718240238593,
+      0,
+      0
+    ],
+    "aperture_cx_cy_radius": [
+      309.432033058018,
+      221.0226777747558,
+      196.49262400255338
+    ],
+    "source": "KVDB fisheye_1: KB fit from tool motion and static lines at 640x480. Effective optical frame.",
+    "offset_m": [
+      -0.008148962319306573,
+      -0.0008161229484033861,
+      -0.024947228565079693
+    ],
+    "rotation_xyzw": [
+      -0.06584708068226115,
+      0.0023733888904474937,
+      0.002346194391790685,
+      0.9978241450088661
+    ],
+    "host_read_minus_pose_ms": 34.70890950545585,
+    "effective_fov_deg": [
+      151.1894099709274,
+      151.25475232986238
+    ]
+  }
+}

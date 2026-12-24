@@ -1,0 +1,701 @@
+{
+  "urdf": "robot.urdf",
+  "urdf_sha256": "6204dbe25a496cd919f5b3882e46934ef3998bbec5d95712cadd2f33631c1060",
+  "robot": "marvin_m6_s_ccs_696",
+  "visual_assets": {
+    "package://marvin_urdf/meshes/Chassis_Link.STL": {
+      "file": "assets/robot/Chassis_Link.STL",
+      "sha256": "c89b7abcfcf13e8ece73f22327d52f59e8327167cf4265b013143190ab6f532c",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/Sliding_Block_Link.STL": {
+      "file": "assets/robot/Sliding_Block_Link.STL",
+      "sha256": "fdf433f036ff0d99d0df79ddc4e950724b2a4ac27361971d60fca24352282b0c",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/Head_rotation_Link.STL": {
+      "file": "assets/robot/Head_rotation_Link.STL",
+      "sha256": "8e407979e02e7869ef798a0e54b5bb3c0889211fa4a5db1c5861f33fde26e986",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/Head_Camera_Stand_Link_1016.STL": {
+      "file": "assets/robot/Head_Camera_Stand_Link_1016.STL",
+      "sha256": "6650b5abbcc0d5351e81acda120a3e88475c895af8d3f5baada0a8baa589154a",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/left_base_link.STL": {
+      "file": "assets/robot/visual/left_base_link.STL",
+      "sha256": "c9bcb066122093103d9fb4b9c9a645a3c7a7847c4de6c00bc6efd57b90b498a7",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/left_Link-J1.STL": {
+      "file": "assets/robot/visual/left_Link-J1.STL",
+      "sha256": "e50bcdb2f1d22a56e541d798b7d749445b49a72cce06debd3aec3ad233821243",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/left_Link-J2.STL": {
+      "file": "assets/robot/visual/left_Link-J2.STL",
+      "sha256": "45362fde0e7e591c8711748e55c1dbeb7a914e27126dcac463f561ec7115951f",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/left_Link-J3.STL": {
+      "file": "assets/robot/visual/left_Link-J3.STL",
+      "sha256": "ac8449f0f61495c825f28f98a676f3737bae0abbf617bbb12f07600eb6a191d7",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/left_Link-J4.STL": {
+      "file": "assets/robot/visual/left_Link-J4.STL",
+      "sha256": "2905ec142ee1cef661bfddbce754834f60b4f1954d531178f42771b85d0ffe45",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/left_Link-J5.STL": {
+      "file": "assets/robot/visual/left_Link-J5.STL",
+      "sha256": "3f931ca75c136c2e3565f67d323a780bb73756366cc9eb798f5d42baf613d5da",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/left_Link-J6.STL": {
+      "file": "assets/robot/visual/left_Link-J6.STL",
+      "sha256": "1be98c5e06d7e8d15e9a336d5f768633e3b8930218b77ed7824d4ccc785b606d",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/left_Link-J7.STL": {
+      "file": "assets/robot/visual/left_Link-J7.STL",
+      "sha256": "10266769e34b937dd54757959163cbafd0937134c2984ceccd7537113f8d135d",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/TCP_Link_L.STL": {
+      "file": null,
+      "matches_manifest": null
+    },
+    "package://marvin_urdf/meshes/visual/right_base_link.STL": {
+      "file": "assets/robot/visual/right_base_link.STL",
+      "sha256": "c9bcb066122093103d9fb4b9c9a645a3c7a7847c4de6c00bc6efd57b90b498a7",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/right_Link-J1.STL": {
+      "file": "assets/robot/visual/right_Link-J1.STL",
+      "sha256": "8efce4365b9f5db80ed8e4093de1bbfe7af64ef28a693340b9c4c978cec60976",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/right_Link-J2.STL": {
+      "file": "assets/robot/visual/right_Link-J2.STL",
+      "sha256": "4d88ae85a09856d6284690665b4a0e6e07052eccd08911d8d649eefd3dfc8362",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/right_Link-J3.STL": {
+      "file": "assets/robot/visual/right_Link-J3.STL",
+      "sha256": "58ae75ce1d77979e1b542d1298c245b996246d32a6899d41848dc4afaf6babcd",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/right_Link-J4.STL": {
+      "file": "assets/robot/visual/right_Link-J4.STL",
+      "sha256": "5d4432069ca90830753c63b4992bff98fe1bc9d6a0f9183c2205422d858f0d40",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/right_Link-J5.STL": {
+      "file": "assets/robot/visual/right_Link-J5.STL",
+      "sha256": "cf0e228cb227070bf4d4504b65c36fc94a25eea4bbdd7c3765d90ddcf9e66203",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/right_Link-J6.STL": {
+      "file": "assets/robot/visual/right_Link-J6.STL",
+      "sha256": "16b981424254150a9b24bece9f5a641a0657f248249a98f8cc8cec909ea84cc7",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/visual/right_Link-J7.STL": {
+      "file": "assets/robot/visual/right_Link-J7.STL",
+      "sha256": "3536dc3119ee43641de05cc8f7f0ed3e91da6d525c00fc7752a486fe1749d4a0",
+      "matches_manifest": true
+    },
+    "package://marvin_urdf/meshes/TCP_Link_R.STL": {
+      "file": null,
+      "matches_manifest": null
+    },
+    "package://marvin_urdf/meshes/Hand.STL": {
+      "file": null,
+      "matches_manifest": null
+    }
+  },
+  "units": "m",
+  "input_frame": "Footprint_Link",
+  "output_frame": "K200 product XYZ, Z up",
+  "reference_shoulder_midpoint_m": [
+    0.16099999999999992,
+    -4.848630736384767e-06,
+    1.10749999998219
+  ],
+  "nominal_datum_as_used_m": [
+    0.161,
+    0.0,
+    1.1075
+  ],
+  "T_product_from_reference_arms_only": [
+    [
+      0.9999500004166653,
+      -0.009999833334166664,
+      0.0,
+      0.055008049932916886
+    ],
+    [
+      0.009999833334166664,
+      0.9999500004166653,
+      0.0,
+      0.4693900268331992
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.21650000000000014
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "applies_to": "Arm chain and nominal TCP frames only. Chassis, lift structure and suction faces have separate observations.",
+  "FK_checks": {
+    "L": {
+      "max_m": 2.220446049250313e-16,
+      "max_rotation_entry": 1.1102230246251565e-16
+    },
+    "R": {
+      "max_m": 1.1102230246251565e-16,
+      "max_rotation_entry": 1.1102230246251565e-16
+    }
+  },
+  "fit": {
+    "coordinate_system": "X forward, Y robot left, Z up. Points below use the delivered product frame in metres. Subtract design.OFFSET from T translations in arm_params.json.",
+    "joint_source": "robot.urdf (Joint1..Joint7, both arms) + co-located manifest.json",
+    "registration": "Local AR camera tracks per side, rigidly registered to refined.npz. Independent centre-pitch triangulation followed by joint fitting. Training observations only.",
+    "caveat": "Static visual pose. Wrist cover clocking, plate details and flexible tube routing are reconstructed visually. Not a calibrated kinematic replacement.",
+    "shoulder_center_m": [
+      0.216,
+      0.47100000000000003,
+      1.324
+    ],
+    "shared_pitch_mm": [
+      55.0,
+      40.3
+    ],
+    "pad_center_in_TCP_m": [
+      0.12810213348014113,
+      0,
+      0.14279027026071386
+    ],
+    "arm": {
+      "L": {
+        "angles_deg": [
+          8.76191453973825,
+          -42.52426201888791,
+          -20.580417622079466,
+          -65.71416219780731,
+          11.086039273831824,
+          8.786241797467152,
+          -0.1727495749525045
+        ],
+        "within_urdf_limits": true,
+        "independent_pitch_mm": [
+          55.03147245567642,
+          40.410681615403966
+        ],
+        "base_m": [
+          0.21508006381878067,
+          0.5629905516475439,
+          1.3240006758519292
+        ],
+        "shoulder_pivot_m": [
+          0.21203011465204502,
+          0.8679753017561093,
+          1.3240040368345987
+        ],
+        "elbow_m": [
+          0.5593960346829523,
+          1.2254092481024252,
+          1.2781028244514776
+        ],
+        "wrist_m": [
+          0.9737849005376699,
+          1.1333127302072414,
+          1.350415335452153
+        ],
+        "pad_array_center_m": [
+          1.1908798761907429,
+          0.9790823675940995,
+          1.3955499787658465
+        ],
+        "normal": [
+          -0.12131797649770802,
+          -0.9921107085426277,
+          0.03159573663557524
+        ],
+        "center_to_center_m": [
+          0.49999999999999983,
+          0.4306146769444811
+        ]
+      },
+      "R": {
+        "angles_deg": [
+          -6.845279374445781,
+          -51.92961947491098,
+          19.771295762483362,
+          -53.19792501296694,
+          -10.621114154283267,
+          4.169743738128467,
+          0.14541636387594617
+        ],
+        "within_urdf_limits": true,
+        "independent_pitch_mm": [
+          54.90513519807901,
+          40.21882065601008
+        ],
+        "base_m": [
+          0.2169200331522177,
+          0.3789997515758424,
+          1.323999324112451
+        ],
+        "shoulder_pivot_m": [
+          0.21996998231911793,
+          0.07401500145081706,
+          1.3239982037848945
+        ],
+        "elbow_m": [
+          0.6278618922957995,
+          -0.21319541156040817,
+          1.2832141400407857
+        ],
+        "wrist_m": [
+          1.046590733424348,
+          -0.13433069960250948,
+          1.3454677729865043
+        ],
+        "pad_array_center_m": [
+          1.2561884957982543,
+          0.030207982754779324,
+          1.389628493639849
+        ],
+        "normal": [
+          -0.17394482367836553,
+          0.9825816475743219,
+          0.06539498578355815
+        ],
+        "center_to_center_m": [
+          0.5,
+          0.43061467694448113
+        ]
+      }
+    },
+    "training_pixels": {
+      "count": 56,
+      "median_p90_max": [
+        5.658141192283305,
+        9.158913567769044,
+        17.145973491124444
+      ],
+      "largest": {
+        "frame": 3735,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 0,
+        "error_px": 17.145973491124444
+      }
+    },
+    "pad_center_gap_m": 0.951137675620798,
+    "samples": [
+      {
+        "frame": 3645,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 0,
+        "error_px": 5.636949429039105
+      },
+      {
+        "frame": 3645,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 1,
+        "error_px": 7.768346269285442
+      },
+      {
+        "frame": 3645,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 2,
+        "error_px": 6.230028850540614
+      },
+      {
+        "frame": 3645,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 3,
+        "error_px": 2.8812654704808813
+      },
+      {
+        "frame": 3645,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 0,
+        "error_px": 5.5609436244659705
+      },
+      {
+        "frame": 3645,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 1,
+        "error_px": 8.233531191177377
+      },
+      {
+        "frame": 3645,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 2,
+        "error_px": 6.515728472613635
+      },
+      {
+        "frame": 3645,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 3,
+        "error_px": 6.395411584443444
+      },
+      {
+        "frame": 3691,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 0,
+        "error_px": 12.13073298312121
+      },
+      {
+        "frame": 3691,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 1,
+        "error_px": 5.249726501510004
+      },
+      {
+        "frame": 3691,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 2,
+        "error_px": 6.120711313681075
+      },
+      {
+        "frame": 3691,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 3,
+        "error_px": 10.285178257013362
+      },
+      {
+        "frame": 3691,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 0,
+        "error_px": 5.811604330315513
+      },
+      {
+        "frame": 3691,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 1,
+        "error_px": 4.358312816591159
+      },
+      {
+        "frame": 3691,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 2,
+        "error_px": 5.3660418769822735
+      },
+      {
+        "frame": 3691,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 3,
+        "error_px": 5.996599955435359
+      },
+      {
+        "frame": 3735,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 0,
+        "error_px": 17.145973491124444
+      },
+      {
+        "frame": 3735,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 1,
+        "error_px": 1.6998222662453542
+      },
+      {
+        "frame": 3735,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 2,
+        "error_px": 3.65950367475981
+      },
+      {
+        "frame": 3735,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 3,
+        "error_px": 6.07608379479845
+      },
+      {
+        "frame": 3735,
+        "side": "L",
+        "lip": "upper",
+        "index_from_tip": 4,
+        "error_px": 9.433217853214748
+      },
+      {
+        "frame": 3735,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 0,
+        "error_px": 4.663863373075061
+      },
+      {
+        "frame": 3735,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 1,
+        "error_px": 2.5123992036753027
+      },
+      {
+        "frame": 3735,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 2,
+        "error_px": 6.869938557114329
+      },
+      {
+        "frame": 3735,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 3,
+        "error_px": 10.440807415047217
+      },
+      {
+        "frame": 3735,
+        "side": "L",
+        "lip": "lower",
+        "index_from_tip": 4,
+        "error_px": 10.48604963318852
+      },
+      {
+        "frame": 2585,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 0,
+        "error_px": 8.434641056263322
+      },
+      {
+        "frame": 2585,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 1,
+        "error_px": 3.2613926069340917
+      },
+      {
+        "frame": 2585,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 2,
+        "error_px": 3.966712824654572
+      },
+      {
+        "frame": 2585,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 3,
+        "error_px": 6.491759954127011
+      },
+      {
+        "frame": 2585,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 4,
+        "error_px": 3.3696687088716573
+      },
+      {
+        "frame": 2585,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 0,
+        "error_px": 2.448604251038834
+      },
+      {
+        "frame": 2585,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 1,
+        "error_px": 5.679332955527506
+      },
+      {
+        "frame": 2585,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 2,
+        "error_px": 4.87861989901617
+      },
+      {
+        "frame": 2585,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 3,
+        "error_px": 3.6694665564083584
+      },
+      {
+        "frame": 2585,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 4,
+        "error_px": 6.924903366879416
+      },
+      {
+        "frame": 2631,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 0,
+        "error_px": 5.602199768446107
+      },
+      {
+        "frame": 2631,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 1,
+        "error_px": 2.9186809185792164
+      },
+      {
+        "frame": 2631,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 2,
+        "error_px": 2.6120252377742212
+      },
+      {
+        "frame": 2631,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 3,
+        "error_px": 6.847057348078718
+      },
+      {
+        "frame": 2631,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 4,
+        "error_px": 6.506352257745858
+      },
+      {
+        "frame": 2631,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 0,
+        "error_px": 2.142301929042234
+      },
+      {
+        "frame": 2631,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 1,
+        "error_px": 2.508089257911262
+      },
+      {
+        "frame": 2631,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 2,
+        "error_px": 4.637435643532733
+      },
+      {
+        "frame": 2631,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 3,
+        "error_px": 6.939115076430146
+      },
+      {
+        "frame": 2631,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 4,
+        "error_px": 8.884609282323343
+      },
+      {
+        "frame": 2679,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 0,
+        "error_px": 6.623268403643826
+      },
+      {
+        "frame": 2679,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 1,
+        "error_px": 4.18173851484583
+      },
+      {
+        "frame": 2679,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 2,
+        "error_px": 2.5044401712526407
+      },
+      {
+        "frame": 2679,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 3,
+        "error_px": 5.882593633205096
+      },
+      {
+        "frame": 2679,
+        "side": "R",
+        "lip": "upper",
+        "index_from_tip": 4,
+        "error_px": 6.671431058908306
+      },
+      {
+        "frame": 2679,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 0,
+        "error_px": 5.503974599419466
+      },
+      {
+        "frame": 2679,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 1,
+        "error_px": 3.943605808948112
+      },
+      {
+        "frame": 2679,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 2,
+        "error_px": 6.7455230024489525
+      },
+      {
+        "frame": 2679,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 3,
+        "error_px": 4.400755562240041
+      },
+      {
+        "frame": 2679,
+        "side": "R",
+        "lip": "lower",
+        "index_from_tip": 4,
+        "error_px": 5.1603798345183645
+      }
+    ]
+  }
+}

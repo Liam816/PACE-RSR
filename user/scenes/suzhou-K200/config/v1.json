@@ -1,0 +1,17 @@
+{
+  "mode": "all",
+  "layout": "all",
+  "cup_deformation": true,
+  "dataset": "data/dec23",
+  "physics": {
+    "gap_m": 0.600,
+    "shoulder_m": 0.940,
+    "step_s": 0.001,
+    "stroke_m": 0.020,
+    "lateral_radius_m": 0.009,
+    "axial_stiffness_N_per_m": 400.0,
+    "axial_damping_Ns_per_m": 5.0,
+    "lateral_stiffness_N_per_m": 290.0,
+    "lateral_damping_Ns_per_m": 3.0
+  }
+}

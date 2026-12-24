@@ -1,0 +1,40 @@
+{
+  "free": {
+    "scene.xml": "809410c9cdd38f89b415c15de2d51551fd4ddec0cf48110d9a220d3b5567fbcc",
+    "results/metrics.json": "a38ee28334c5fdbccfd0ad39cb2afa68a770d692713d17a9bbf1b7d17fa8243b",
+    "results/motion.npz": "c8cec3238058a5647733751702d9ab29a47c586877dd56bcd890936d5cf83295",
+    "results/index.html": "2f48c9f04abd4bd194fd5d912042f42150de443f44c15f16ea39aa22692c05cc",
+    "results/cup-tests.json": "0c428835fd01a39a3e3df863e9655a294427947a468ebb3b181a807cd0dd2969",
+    "results/strokes.csv": "fe117a6045187c6ab717b5a57d8ff9c4b2cd0f02c7e547ad1a86ce31a1bce0fd",
+    "results/lateral.csv": "8e3015334260456f971ed4b04c3e88dd9794f278d6d972f62dab41dd3e02c552",
+    "measurement/evidence.jpg": "79469633e1a80eb08184c9f371472e9cb08e3e42ba4e736858094e54a8dd4aa7",
+    "results/head.mp4": "9e2f725d8c4d8584dbec492abce1b8c8bbb79cf441112b6b4f1b9bf705ac1356",
+    "results/top.mp4": "6ea95cb28204b9e1fb309184963f680c021f0664794eda3f6cad6cfa560e21b3",
+    "results/front_fisheye.mp4": "d1bc6193c16170fb95200e1539eecef2da7111bc4c4206b6c144b95c31f68e20",
+    "results/overview.mp4": "f5ee16a5d7e8fb6e3fb92ae7e90f7cf8f64fbd41fc407c257f5572436686f9f4",
+    "results/K200.mp4": "ec889a8c7ac6a663d6fc763c730b0b5402ac965aa56621f0d896688662ca034c",
+    "results/dual-camera.mp4": "22d8b1ace803d5a3aa20f7434ac6fa81eb72564156dd359df63d2da19618fb22",
+    "results/cups.mp4": "c8ecaef1d83073e5d454f2060b1a4fc11875770fd763ff80a5dec6ce1251af1f"
+  },
+  "rigid": {
+    "scene_rigid.xml": "e14c3cf6a3ab23b771273f5ea172d1f2912570123ecabfc8cb8ad0e3d0c46b84",
+    "results/rigid/metrics.json": "fea1f3007291b4d3a5856fc925a96b471a9aca1bb07b488b24bd168323f883aa",
+    "results/rigid/motion.npz": "e312196018266a756e51e0987e74712e7be399124eb229da3e610eb1271726bf",
+    "results/rigid/index.html": "f114a4b5424bf0c46942370c6f11685e9bec2918c7d6fcd2181162a2e125d22b",
+    "results/rigid/cup-tests.json": "aa5e490e0b56b555e86339080b0afe079524d4ccbb5e30d09c301eb5411abdc4",
+    "results/rigid/strokes.csv": "e1daf9dbb68b8ef885b046b9d2a4f4ade03057b658f0710c831d52b9385aa250",
+    "results/rigid/lateral.csv": "8621182093537d263159b5f47ccfa39935954665ef1b3edb713d3f6d80b98083"
+  },
+  "six-view": {
+    "dec23.xml": "bf550acdeffa0b74da0a2bf42ffeb635e66390c5a45cb919ae35e1a67f9045ea",
+    "capture.npz": "b201acb5b1989bec08e2154a758a7edad0068b4d031a634ef07f186c646c3e2d",
+    "strokes.csv": "e8f3926da5698819f3062b92339f62085981f886684c12b0c40c8bdc5e751954",
+    "lateral.csv": "e29da6fc28e674ddb20ae36a674a848d61aefee01a18b063a6f9c1796ca74b7d",
+    "right_wrist.mp4": "797a69df783093a134f57743f414542ca204101553e2008155c97285ed3363d8",
+    "overview.mp4": "a2caece20452287867babb8ed962903bc4d803f6dbc8bc8de37797c09a012fff",
+    "head.mp4": "307651a06be1f40f06491ff01eec39833a21a940fe1cc0af37f274c0a63d11ad",
+    "front_fisheye.mp4": "c542941e2a9d93b01d80957297aad799d21405bda4da72ea788931abfa661557",
+    "cups.mp4": "f7deb704b547af4f2c29cfae84a6f0c1588c0200644d6f046b4ea9ac8d6bb651",
+    "K200-six-views.mp4": "711f35802dd6c5eec396bcf07c840a023204e96c62efd85e43819c0dab6d7e11"
+  }
+}

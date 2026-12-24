@@ -1,0 +1,4 @@
+# Preserve the original acquisition line endings and generated vendor assets.
+sim/measurement/*.csv whitespace=cr-at-eol
+sim/vendor/viewer.bundle.js binary
+sim/assets/**/*.obj binary

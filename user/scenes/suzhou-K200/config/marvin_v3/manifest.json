@@ -1,0 +1,90 @@
+{
+  "setup": "marvin_quest",
+  "selection": "arm=marvin ee.left= ee.right=",
+  "source_xacro": "/home/quicrobot/jy/openarm/outputs/marvin_20261223_180818_828340/native_root/modules/body/teleop_body/hardware/marvin/model/packages/marvin_urdf/urdf/marvin_m6_s_ccs_696.urdf",
+  "recipe": {
+    "version": 1,
+    "source_xacro": "model/packages/marvin_urdf/urdf/marvin_m6_s_ccs_696.urdf",
+    "packages": {
+      "marvin_urdf": "model/packages/marvin_urdf"
+    },
+    "xacro_args": {},
+    "fixed_positions": {
+      "Sliding_Block_Joint": 0.66,
+      "Head_rotation_Joint": 0.0,
+      "Head_Camera_Stand_Joint": 0.5235987755982988
+    },
+    "collision": {
+      "left_root_joint": "Joint1_L",
+      "right_root_joint": "Joint1_R",
+      "arm_arm": true,
+      "arm_body": false,
+      "same_arm": false,
+      "exclude_link_pairs": []
+    }
+  },
+  "fixed_positions_resolved": {
+    "Sliding_Block_Joint": 0.66,
+    "Head_rotation_Joint": 0.0,
+    "Head_Camera_Stand_Joint": 0.5235987755982988
+  },
+  "controlled_joints": [
+    "Joint1_L",
+    "Joint1_R",
+    "Joint2_L",
+    "Joint2_R",
+    "Joint3_L",
+    "Joint3_R",
+    "Joint4_L",
+    "Joint4_R",
+    "Joint5_L",
+    "Joint5_R",
+    "Joint6_L",
+    "Joint6_R",
+    "Joint7_L",
+    "Joint7_R"
+  ],
+  "collision_pair_count": 81,
+  "assets_sha256": {
+    "package://marvin_urdf/meshes/Chassis_Link.STL": "c89b7abcfcf13e8ece73f22327d52f59e8327167cf4265b013143190ab6f532c",
+    "package://marvin_urdf/meshes/Sliding_Block_Link.STL": "fdf433f036ff0d99d0df79ddc4e950724b2a4ac27361971d60fca24352282b0c",
+    "package://marvin_urdf/meshes/Head_rotation_Link.STL": "8e407979e02e7869ef798a0e54b5bb3c0889211fa4a5db1c5861f33fde26e986",
+    "package://marvin_urdf/meshes/Head_Camera_Stand_Link_1016.STL": "6650b5abbcc0d5351e81acda120a3e88475c895af8d3f5baada0a8baa589154a",
+    "package://marvin_urdf/meshes/visual/left_base_link.STL": "c9bcb066122093103d9fb4b9c9a645a3c7a7847c4de6c00bc6efd57b90b498a7",
+    "package://marvin_urdf/meshes/collision/left_base_link.STL": "2dfabb881f5339de0cd1a0c42d69f5c454e38df481a8acb65eaba44b8eebcbf3",
+    "package://marvin_urdf/meshes/visual/left_Link-J1.STL": "e50bcdb2f1d22a56e541d798b7d749445b49a72cce06debd3aec3ad233821243",
+    "package://marvin_urdf/meshes/collision/left_Link-J1.STL": "d228f24db987155743f4000ab508436007fb8246b204f963e928f7c872e08347",
+    "package://marvin_urdf/meshes/visual/left_Link-J2.STL": "45362fde0e7e591c8711748e55c1dbeb7a914e27126dcac463f561ec7115951f",
+    "package://marvin_urdf/meshes/collision/left_Link-J2.STL": "f928d30bfe3d04269ac50a8f3a202c59fdcf47d242ac7baaa9f25e44cd447976",
+    "package://marvin_urdf/meshes/visual/left_Link-J3.STL": "ac8449f0f61495c825f28f98a676f3737bae0abbf617bbb12f07600eb6a191d7",
+    "package://marvin_urdf/meshes/collision/left_Link-J3.STL": "9df452ed4472915344d8b4ce280603a0ef9e3d7858b0a3bade60640f2594fa3a",
+    "package://marvin_urdf/meshes/visual/left_Link-J4.STL": "2905ec142ee1cef661bfddbce754834f60b4f1954d531178f42771b85d0ffe45",
+    "package://marvin_urdf/meshes/collision/left_Link-J4.STL": "f0380c9d594d47952e1ceb16fd3dff11e0628ee8e1ee18a9ad3f1453839a98f6",
+    "package://marvin_urdf/meshes/visual/left_Link-J5.STL": "3f931ca75c136c2e3565f67d323a780bb73756366cc9eb798f5d42baf613d5da",
+    "package://marvin_urdf/meshes/collision/left_Link-J5.STL": "703fe21b06e895a6471304d8ae0b3e961baa7b93c8198cb1f3750dd173f616fe",
+    "package://marvin_urdf/meshes/visual/left_Link-J6.STL": "1be98c5e06d7e8d15e9a336d5f768633e3b8930218b77ed7824d4ccc785b606d",
+    "package://marvin_urdf/meshes/collision/left_Link-J6.STL": "c02a8b14011c3cd56ce92246a6915176031d5b8a8cf8c9a598cd7161abbbbb00",
+    "package://marvin_urdf/meshes/visual/left_Link-J7.STL": "10266769e34b937dd54757959163cbafd0937134c2984ceccd7537113f8d135d",
+    "package://marvin_urdf/meshes/collision/left_Link-J7.STL": "eff488e87f9ff89664eba9201bd4050effd37a11bcba1277273d35a341763b5e",
+    "package://marvin_urdf/meshes/TCP_Link_L.STL": "131ee3817f88b2f8e72f7f4831b8779f4dfae2afabaf170a7a0a7306a2e2e309",
+    "package://marvin_urdf/meshes/visual/right_base_link.STL": "c9bcb066122093103d9fb4b9c9a645a3c7a7847c4de6c00bc6efd57b90b498a7",
+    "package://marvin_urdf/meshes/collision/right_base_link.STL": "2dfabb881f5339de0cd1a0c42d69f5c454e38df481a8acb65eaba44b8eebcbf3",
+    "package://marvin_urdf/meshes/visual/right_Link-J1.STL": "8efce4365b9f5db80ed8e4093de1bbfe7af64ef28a693340b9c4c978cec60976",
+    "package://marvin_urdf/meshes/collision/right_Link-J1.STL": "26e8beb4876b711164206788d50fa909c15bfdeac27d14a6d217e01a69d07546",
+    "package://marvin_urdf/meshes/visual/right_Link-J2.STL": "4d88ae85a09856d6284690665b4a0e6e07052eccd08911d8d649eefd3dfc8362",
+    "package://marvin_urdf/meshes/collision/right_Link-J2.STL": "8027386447c16349363905b418cb374464beb61f691014a2f1100244cecd183f",
+    "package://marvin_urdf/meshes/visual/right_Link-J3.STL": "58ae75ce1d77979e1b542d1298c245b996246d32a6899d41848dc4afaf6babcd",
+    "package://marvin_urdf/meshes/collision/right_Link-J3.STL": "a9f4073560fffea116b1cbdf410cb153e475530db9ec68b536f8f12920b70b4b",
+    "package://marvin_urdf/meshes/visual/right_Link-J4.STL": "5d4432069ca90830753c63b4992bff98fe1bc9d6a0f9183c2205422d858f0d40",
+    "package://marvin_urdf/meshes/collision/right_Link-J4.STL": "94b9a787eac7d79e55f6728831b036f3d077c1fb3e12302343697fb58acbf36a",
+    "package://marvin_urdf/meshes/visual/right_Link-J5.STL": "cf0e228cb227070bf4d4504b65c36fc94a25eea4bbdd7c3765d90ddcf9e66203",
+    "package://marvin_urdf/meshes/collision/right_Link-J5.STL": "f1b91083a1dc802830a1b591fca975c73b713fa4b5cecf84b0cb6c1c94e56ee9",
+    "package://marvin_urdf/meshes/visual/right_Link-J6.STL": "16b981424254150a9b24bece9f5a641a0657f248249a98f8cc8cec909ea84cc7",
+    "package://marvin_urdf/meshes/collision/right_Link-J6.STL": "3bfa19211865a6d86ea4e2391c3751a912fe5f6c37df85fdcc7caacab7900591",
+    "package://marvin_urdf/meshes/visual/right_Link-J7.STL": "3536dc3119ee43641de05cc8f7f0ed3e91da6d525c00fc7752a486fe1749d4a0",
+    "package://marvin_urdf/meshes/collision/right_Link-J7.STL": "5764b33a8742e3fefa6911a6af9c44d9df82e6e0fa3e3647e419e6d2ae45ed94",
+    "package://marvin_urdf/meshes/TCP_Link_R.STL": "131ee3817f88b2f8e72f7f4831b8779f4dfae2afabaf170a7a0a7306a2e2e309",
+    "package://marvin_urdf/meshes/Hand.STL": "6f743f3d8bc3cf77fa03644961230a75363ba6d6ae557e1b578589c9912d5bac"
+  },
+  "warning": "离线模型；初始姿态、TCP 标定、碰撞排除与动态性能尚需验证"
+}

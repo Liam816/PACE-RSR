@@ -1,0 +1,105 @@
+"""Render the moving articulated surfaces and a differential steel reflection."""
+import argparse
+import subprocess
+import time
+import cv2
+import numpy as np
+from photo.engine import Head, validate, WORK, OUT, SIM, VOLUME, Vec, ptr, float32, lens, MODELS, N
+from photo.hose import Hose
+from photo.shutter import Shutter
+from photo.seams import Seams
+from photo.lighting import empty_cell, exposure
+
+FINISH={'white':1,'cobalt':2,'black':3,'dark':3,'rubber':3,'gasket':3,
+        'silver':4,'steel':5,'bearing':5,'pearl':6,'green':7}
+def finish(name):
+    if name.startswith('carton_'):return 8
+    if name.startswith('spacer_'):return 4
+    return FINISH.get(name.split('_')[-1],0)
+
+class Camera(Head):
+    def __init__(self, qpos=None, gain=None, *, cell=empty_cell, **head_args):
+        super().__init__(qpos, **head_args)
+        self.gain=gain if gain is not None else exposure
+
+        self.fn.photoPass.argtypes=[Vec]*12
+        self.fn.photoPass.restype=None
+        self.grid=float32(lens(MODELS['head'],4)@self.axes.T)
+        self.materials=np.int32([finish(self.m.geom(k).name) for k in self.studio.ids]+[7])
+        self.plate,self.table=cell()
+        self.hose=Hose(self.m)
+        self.seams=Seams(self)
+        self.shutter=Shutter(self)
+        self.fg=np.empty((*VOLUME,4),'f')
+        self.delta=np.empty_like(self.plate)
+        self.shade=np.empty(VOLUME,'f')
+        self.kernel=np.ones((3,3),'B')
+        self.noise=np.random.default_rng(147).normal(0,.75,VOLUME).astype('f')
+    def image(self,i):
+        dist,idx=self.depth(i)
+        b=self.d.body('carton')
+        box=float32(np.vstack([b.xpos,b.xmat.reshape(3,3).T]))
+        mask=(idx>=0).astype('B')
+        active=cv2.dilate(mask,self.kernel)
+        inputs=(self.eye,self.direction,self.grid,active,self.materials,box,self.table,
+                self.plate,self.fg,self.delta,self.shade)
+        self.fn.photoPass(self.studio.scene,*map(ptr,inputs))
+        # Filter the differential term alone, preserving brush marks on the steel.
+        background=(self.plate+cv2.GaussianBlur(self.delta,(13,13),2.1))*self.shade[...,None]
+        cover=self.fg[:,:,3:4]
+        im=self.fg[:,:,:3]+background*(1-cover)
+        im=np.clip(im*float(self.gain(i)),0,255).astype('uint8')
+        im=self.seams.apply(im,idx,dist)
+        im=self.hose.apply(self.d,im,np.minimum(dist,self.table[:,:,0]))
+        # Apply lens transfer and ISP to new geometry only. The fixed radiance
+        # plate already passed through the real sensor once.
+        blur=cv2.GaussianBlur(im,(5,5),.655)
+        soft=cv2.addWeighted(blur,1.33,cv2.GaussianBlur(blur,(7,7),1.32),-.33,0)
+        im[active>0]=soft[active>0]
+        im=self.shutter.apply(im,idx,i)
+        noise=np.roll(self.noise, (i*23,i*7),axis=(0,1))
+        im=cv2.add(im,np.broadcast_to(noise[...,None],im.shape),dtype=cv2.CV_8U)
+        if not np.array_equal(self.q[i],self.d.qpos):
+            raise RuntimeError(f'Unexpected motion mutation at {i}')
+        return im,mask
+
+def render():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--proof',type=int,nargs='+',help='Render selected zero-based frames as PNGs only')
+    args=p.parse_args()
+    cv2.setNumThreads(1)
+    validate()
+    cam=Camera()
+    start=time.monotonic()
+    if args.proof:
+        for i in args.proof:
+            rgb,mask=cam.image(i)
+            cv2.imwrite(str(WORK/f'new{i}.png'),rgb[:,:,::-1])
+            print(i,round(time.monotonic()-start,3))
+        return
+    OUT.mkdir(parents=True,exist_ok=True)
+    ff=SIM.parent/'.runtime/ffmpeg/bin/ffmpeg'
+    temp=OUT/'head.tmp.mp4'
+    maskfile=WORK/'dynamic.tmp.npy'
+    masks=np.lib.format.open_memmap(maskfile,mode='w+',dtype=np.uint8,shape=(N,480,80))
+    cmd=[str(ff),'-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','640x480','-r','30','-i','-',
+         '-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-crf','13',
+         '-threads','3','-preset','fast','-colorspace','bt709','-color_trc','bt709','-color_primaries',
+         'bt709','-movflags','+faststart',str(temp)]
+    with subprocess.Popen(cmd,stdin=subprocess.PIPE) as enc:
+        for i in range(N):
+            rgb,mask=cam.image(i)
+            masks[i]=np.packbits(mask,axis=1)
+            enc.stdin.write(rgb.tobytes())
+            if (i+1)%100==0 or i+1==N:
+                print(f'{i+1}/{N} • {time.monotonic()-start:.1f} s',flush=True)
+        enc.stdin.close()
+        if enc.wait():
+            raise RuntimeError('Head encoder exited with an error')
+    masks.flush()
+    del masks
+    maskfile.replace(WORK/'dynamic.npy')
+    temp.replace(OUT/'head.mp4')
+
+if __name__=='__main__':
+    render()

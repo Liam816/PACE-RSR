@@ -1,0 +1,895 @@
+{
+  "source": "assets/sources/k200/精细建模.glb",
+  "sha256": "0b2ee711ba310559531696dc5f9d150a02a650ba453e15310bee2b4b728b34a0",
+  "urdf_sha256": "6204dbe25a496cd919f5b3882e46934ef3998bbec5d95712cadd2f33631c1060",
+  "chassis_front_x_m": 0.4412814676761627,
+  "lift_delta_m": 0.0,
+  "shoulder_z_m": 1.324,
+  "pad_fk_error_m": {
+    "L": 7.771561172376096e-16,
+    "R": 1.1460943985207784e-15
+  },
+  "bind_pose_max_inverse_error_m": 4.440892098500626e-16,
+  "adjustments": [
+    "Carriage, shoulder bridge and head shift with the lift. Cable chain bends move by half the lift travel.",
+    "Align Link5 cover +90 deg around local Z and Link7 fork -90 deg around local Y to match J6 and J7 axes.",
+    "Omit static free-spanning PU air lines and markers on both arms. Rigid fittings remain."
+  ],
+  "omitted_hose_triangles": 11192,
+  "materials": {
+    "rubber": {
+      "rgba": "0.0941176470588 0.101960784314 0.117647058824 1",
+      "metallic": "0.025",
+      "roughness": "0.65",
+      "emission": "0"
+    },
+    "dark": {
+      "rgba": "0.203921568627 0.223529411765 0.250980392157 1",
+      "metallic": "0.53",
+      "roughness": "0.33",
+      "emission": "0"
+    },
+    "black": {
+      "rgba": "0.125490196078 0.137254901961 0.160784313725 1",
+      "metallic": "0.055",
+      "roughness": "0.42",
+      "emission": "0"
+    },
+    "slate": {
+      "rgba": "0.223529411765 0.247058823529 0.274509803922 1",
+      "metallic": "0.53",
+      "roughness": "0.37",
+      "emission": "0"
+    },
+    "deck": {
+      "rgba": "0.81568627451 0.811764705882 0.81568627451 1",
+      "metallic": "0.63",
+      "roughness": "0.36",
+      "emission": "0"
+    },
+    "pearl": {
+      "rgba": "0.843137254902 0.854901960784 0.862745098039 1",
+      "metallic": "0.16",
+      "roughness": "0.39",
+      "emission": "0"
+    },
+    "steel": {
+      "rgba": "0.6 0.623529411765 0.650980392157 1",
+      "metallic": "0.76",
+      "roughness": "0.29",
+      "emission": "0"
+    },
+    "bright": {
+      "rgba": "0.862745098039 0.878431372549 0.890196078431 1",
+      "metallic": "0.86",
+      "roughness": "0.23",
+      "emission": "0"
+    },
+    "brass": {
+      "rgba": "0.803921568627 0.619607843137 0.345098039216 1",
+      "metallic": "0.73",
+      "roughness": "0.26",
+      "emission": "0"
+    },
+    "red": {
+      "rgba": "0.745098039216 0.125490196078 0.180392156863 1",
+      "metallic": "0.14",
+      "roughness": "0.36",
+      "emission": "0"
+    },
+    "mint": {
+      "rgba": "0.603921568627 0.933333333333 0.752941176471 1",
+      "metallic": "0.12",
+      "roughness": "0.34",
+      "emission": "0"
+    },
+    "led": {
+      "rgba": "0.635294117647 1 0.811764705882 1",
+      "metallic": "0.02",
+      "roughness": "0.23",
+      "emission": ".34"
+    },
+    "glass": {
+      "rgba": "0.078431372549 0.149019607843 0.223529411765 1",
+      "metallic": "0.52",
+      "roughness": "0.105",
+      "emission": "0"
+    },
+    "yellow": {
+      "rgba": "0.949019607843 0.764705882353 0.239215686275 1",
+      "metallic": "0.2",
+      "roughness": "0.33",
+      "emission": "0"
+    },
+    "fleet": {
+      "rgba": "0.0862745098039 0.172549019608 0.360784313725 1",
+      "metallic": "0.12",
+      "roughness": "0.38",
+      "emission": "0"
+    },
+    "silver": {
+      "rgba": "0.807843137255 0.81568627451 0.823529411765 1",
+      "metallic": "0.69",
+      "roughness": "0.32",
+      "emission": "0"
+    },
+    "gunmetal": {
+      "rgba": "0.113725490196 0.141176470588 0.188235294118 1",
+      "metallic": "0.49",
+      "roughness": "0.34",
+      "emission": "0"
+    },
+    "champagne": {
+      "rgba": "0.725490196078 0.662745098039 0.545098039216 1",
+      "metallic": "0.64",
+      "roughness": "0.32",
+      "emission": "0"
+    },
+    "wine": {
+      "rgba": "0.545098039216 0.149019607843 0.203921568627 1",
+      "metallic": "0.13",
+      "roughness": "0.38",
+      "emission": "0"
+    },
+    "cable": {
+      "rgba": "0.113725490196 0.125490196078 0.145098039216 1",
+      "metallic": "0.11",
+      "roughness": "0.33",
+      "emission": "0"
+    },
+    "stop": {
+      "rgba": "0.725490196078 0.850980392157 0.572549019608 1",
+      "metallic": "0.17",
+      "roughness": "0.33",
+      "emission": "0"
+    },
+    "pcb": {
+      "rgba": "0.0666666666667 0.392156862745 0.258823529412 1",
+      "metallic": "0.36",
+      "roughness": "0.33",
+      "emission": "0"
+    },
+    "ether": {
+      "rgba": "0.145098039216 0.439215686275 0.294117647059 1",
+      "metallic": "0.04",
+      "roughness": "0.45",
+      "emission": "0"
+    },
+    "blue": {
+      "rgba": "0.16862745098 0.223529411765 0.556862745098 1",
+      "metallic": "0.39",
+      "roughness": "0.29",
+      "emission": "0"
+    },
+    "optic": {
+      "rgba": "0.388235294118 0.513725490196 0.517647058824 1",
+      "metallic": "0.51",
+      "roughness": "0.18",
+      "emission": "0"
+    },
+    "graywire": {
+      "rgba": "0.505882352941 0.505882352941 0.509803921569 1",
+      "metallic": "0.16",
+      "roughness": "0.43",
+      "emission": "0"
+    },
+    "white": {
+      "rgba": "0.929411764706 0.937254901961 0.945098039216 1",
+      "metallic": "0.075",
+      "roughness": "0.305",
+      "emission": "0"
+    },
+    "gasket": {
+      "rgba": "0.462745098039 0.486274509804 0.517647058824 1",
+      "metallic": "0.19",
+      "roughness": "0.45",
+      "emission": "0"
+    },
+    "bearing": {
+      "rgba": "0.0823529411765 0.250980392157 0.235294117647 1",
+      "metallic": "0.17",
+      "roughness": "0.28",
+      "emission": "0"
+    },
+    "cobalt": {
+      "rgba": "0.145098039216 0.23137254902 0.529411764706 1",
+      "metallic": "0.32",
+      "roughness": "0.27",
+      "emission": "0"
+    },
+    "green": {
+      "rgba": "0.0274509803922 0.639215686275 0.411764705882 1",
+      "metallic": "0.015",
+      "roughness": "0.435",
+      "emission": "0"
+    },
+    "urethane": {
+      "rgba": "0.752941176471 0.776470588235 0.76862745098 1",
+      "metallic": "0.015",
+      "roughness": "0.23",
+      "emission": "0"
+    }
+  },
+  "meshes": [
+    {
+      "body": "Base_L",
+      "material": "black",
+      "name": "k200_Base_L_black",
+      "triangles": 1056
+    },
+    {
+      "body": "Base_L",
+      "material": "dark",
+      "name": "k200_Base_L_dark",
+      "triangles": 5184
+    },
+    {
+      "body": "Base_L",
+      "material": "gasket",
+      "name": "k200_Base_L_gasket",
+      "triangles": 384
+    },
+    {
+      "body": "Base_L",
+      "material": "silver",
+      "name": "k200_Base_L_silver",
+      "triangles": 1824
+    },
+    {
+      "body": "Base_L",
+      "material": "steel",
+      "name": "k200_Base_L_steel",
+      "triangles": 864
+    },
+    {
+      "body": "Base_L",
+      "material": "white",
+      "name": "k200_Base_L_white",
+      "triangles": 768
+    },
+    {
+      "body": "Base_R",
+      "material": "black",
+      "name": "k200_Base_R_black",
+      "triangles": 1056
+    },
+    {
+      "body": "Base_R",
+      "material": "dark",
+      "name": "k200_Base_R_dark",
+      "triangles": 5184
+    },
+    {
+      "body": "Base_R",
+      "material": "gasket",
+      "name": "k200_Base_R_gasket",
+      "triangles": 384
+    },
+    {
+      "body": "Base_R",
+      "material": "silver",
+      "name": "k200_Base_R_silver",
+      "triangles": 1824
+    },
+    {
+      "body": "Base_R",
+      "material": "steel",
+      "name": "k200_Base_R_steel",
+      "triangles": 864
+    },
+    {
+      "body": "Base_R",
+      "material": "white",
+      "name": "k200_Base_R_white",
+      "triangles": 768
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "black",
+      "name": "k200_Chassis_Link_black",
+      "triangles": 35584
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "brass",
+      "name": "k200_Chassis_Link_brass",
+      "triangles": 2592
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "bright",
+      "name": "k200_Chassis_Link_bright",
+      "triangles": 68100
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "cable",
+      "name": "k200_Chassis_Link_cable",
+      "triangles": 34568
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "champagne",
+      "name": "k200_Chassis_Link_champagne",
+      "triangles": 972
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "dark",
+      "name": "k200_Chassis_Link_dark",
+      "triangles": 15464
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "deck",
+      "name": "k200_Chassis_Link_deck",
+      "triangles": 25064
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "ether",
+      "name": "k200_Chassis_Link_ether",
+      "triangles": 5472
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "fleet",
+      "name": "k200_Chassis_Link_fleet",
+      "triangles": 752
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "glass",
+      "name": "k200_Chassis_Link_glass",
+      "triangles": 1188
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "graywire",
+      "name": "k200_Chassis_Link_graywire",
+      "triangles": 12520
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "gunmetal",
+      "name": "k200_Chassis_Link_gunmetal",
+      "triangles": 39056
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "led",
+      "name": "k200_Chassis_Link_led",
+      "triangles": 1092
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "mint",
+      "name": "k200_Chassis_Link_mint",
+      "triangles": 636
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "pcb",
+      "name": "k200_Chassis_Link_pcb",
+      "triangles": 36
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "pearl",
+      "name": "k200_Chassis_Link_pearl",
+      "triangles": 8888
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "red",
+      "name": "k200_Chassis_Link_red",
+      "triangles": 2432
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "rubber",
+      "name": "k200_Chassis_Link_rubber",
+      "triangles": 10208
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "silver",
+      "name": "k200_Chassis_Link_silver",
+      "triangles": 21096
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "slate",
+      "name": "k200_Chassis_Link_slate",
+      "triangles": 25344
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "steel",
+      "name": "k200_Chassis_Link_steel",
+      "triangles": 25792
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "stop",
+      "name": "k200_Chassis_Link_stop",
+      "triangles": 2048
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "wine",
+      "name": "k200_Chassis_Link_wine",
+      "triangles": 10448
+    },
+    {
+      "body": "Chassis_Link",
+      "material": "yellow",
+      "name": "k200_Chassis_Link_yellow",
+      "triangles": 1472
+    },
+    {
+      "body": "Lift",
+      "material": "black",
+      "name": "k200_Lift_black",
+      "triangles": 3280
+    },
+    {
+      "body": "Lift",
+      "material": "blue",
+      "name": "k200_Lift_blue",
+      "triangles": 780
+    },
+    {
+      "body": "Lift",
+      "material": "bright",
+      "name": "k200_Lift_bright",
+      "triangles": 5040
+    },
+    {
+      "body": "Lift",
+      "material": "cable",
+      "name": "k200_Lift_cable",
+      "triangles": 4052
+    },
+    {
+      "body": "Lift",
+      "material": "champagne",
+      "name": "k200_Lift_champagne",
+      "triangles": 192
+    },
+    {
+      "body": "Lift",
+      "material": "dark",
+      "name": "k200_Lift_dark",
+      "triangles": 720
+    },
+    {
+      "body": "Lift",
+      "material": "deck",
+      "name": "k200_Lift_deck",
+      "triangles": 3176
+    },
+    {
+      "body": "Lift",
+      "material": "glass",
+      "name": "k200_Lift_glass",
+      "triangles": 652
+    },
+    {
+      "body": "Lift",
+      "material": "gunmetal",
+      "name": "k200_Lift_gunmetal",
+      "triangles": 2532
+    },
+    {
+      "body": "Lift",
+      "material": "optic",
+      "name": "k200_Lift_optic",
+      "triangles": 64
+    },
+    {
+      "body": "Lift",
+      "material": "pcb",
+      "name": "k200_Lift_pcb",
+      "triangles": 2352
+    },
+    {
+      "body": "Lift",
+      "material": "silver",
+      "name": "k200_Lift_silver",
+      "triangles": 3088
+    },
+    {
+      "body": "Lift",
+      "material": "slate",
+      "name": "k200_Lift_slate",
+      "triangles": 4208
+    },
+    {
+      "body": "Lift",
+      "material": "steel",
+      "name": "k200_Lift_steel",
+      "triangles": 2424
+    },
+    {
+      "body": "Lift",
+      "material": "wine",
+      "name": "k200_Lift_wine",
+      "triangles": 780
+    },
+    {
+      "body": "Link1_L",
+      "material": "gasket",
+      "name": "k200_Link1_L_gasket",
+      "triangles": 1344
+    },
+    {
+      "body": "Link1_L",
+      "material": "white",
+      "name": "k200_Link1_L_white",
+      "triangles": 2528
+    },
+    {
+      "body": "Link1_R",
+      "material": "gasket",
+      "name": "k200_Link1_R_gasket",
+      "triangles": 1344
+    },
+    {
+      "body": "Link1_R",
+      "material": "white",
+      "name": "k200_Link1_R_white",
+      "triangles": 2528
+    },
+    {
+      "body": "Link2_L",
+      "material": "white",
+      "name": "k200_Link2_L_white",
+      "triangles": 3840
+    },
+    {
+      "body": "Link2_R",
+      "material": "white",
+      "name": "k200_Link2_R_white",
+      "triangles": 3840
+    },
+    {
+      "body": "Link3_L",
+      "material": "gasket",
+      "name": "k200_Link3_L_gasket",
+      "triangles": 2112
+    },
+    {
+      "body": "Link3_L",
+      "material": "white",
+      "name": "k200_Link3_L_white",
+      "triangles": 2400
+    },
+    {
+      "body": "Link3_R",
+      "material": "gasket",
+      "name": "k200_Link3_R_gasket",
+      "triangles": 2112
+    },
+    {
+      "body": "Link3_R",
+      "material": "white",
+      "name": "k200_Link3_R_white",
+      "triangles": 2400
+    },
+    {
+      "body": "Link4_L",
+      "material": "white",
+      "name": "k200_Link4_L_white",
+      "triangles": 3456
+    },
+    {
+      "body": "Link4_R",
+      "material": "white",
+      "name": "k200_Link4_R_white",
+      "triangles": 3456
+    },
+    {
+      "body": "Link5_L",
+      "material": "bearing",
+      "name": "k200_Link5_L_bearing",
+      "triangles": 1536
+    },
+    {
+      "body": "Link5_L",
+      "material": "black",
+      "name": "k200_Link5_L_black",
+      "triangles": 72
+    },
+    {
+      "body": "Link5_L",
+      "material": "gasket",
+      "name": "k200_Link5_L_gasket",
+      "triangles": 384
+    },
+    {
+      "body": "Link5_L",
+      "material": "pearl",
+      "name": "k200_Link5_L_pearl",
+      "triangles": 768
+    },
+    {
+      "body": "Link5_L",
+      "material": "silver",
+      "name": "k200_Link5_L_silver",
+      "triangles": 2480
+    },
+    {
+      "body": "Link5_L",
+      "material": "steel",
+      "name": "k200_Link5_L_steel",
+      "triangles": 2336
+    },
+    {
+      "body": "Link5_L",
+      "material": "white",
+      "name": "k200_Link5_L_white",
+      "triangles": 3612
+    },
+    {
+      "body": "Link5_R",
+      "material": "bearing",
+      "name": "k200_Link5_R_bearing",
+      "triangles": 1536
+    },
+    {
+      "body": "Link5_R",
+      "material": "black",
+      "name": "k200_Link5_R_black",
+      "triangles": 72
+    },
+    {
+      "body": "Link5_R",
+      "material": "gasket",
+      "name": "k200_Link5_R_gasket",
+      "triangles": 384
+    },
+    {
+      "body": "Link5_R",
+      "material": "pearl",
+      "name": "k200_Link5_R_pearl",
+      "triangles": 768
+    },
+    {
+      "body": "Link5_R",
+      "material": "silver",
+      "name": "k200_Link5_R_silver",
+      "triangles": 2480
+    },
+    {
+      "body": "Link5_R",
+      "material": "steel",
+      "name": "k200_Link5_R_steel",
+      "triangles": 2336
+    },
+    {
+      "body": "Link5_R",
+      "material": "white",
+      "name": "k200_Link5_R_white",
+      "triangles": 3612
+    },
+    {
+      "body": "Link6_L",
+      "material": "dark",
+      "name": "k200_Link6_L_dark",
+      "triangles": 768
+    },
+    {
+      "body": "Link6_L",
+      "material": "gasket",
+      "name": "k200_Link6_L_gasket",
+      "triangles": 1152
+    },
+    {
+      "body": "Link6_L",
+      "material": "steel",
+      "name": "k200_Link6_L_steel",
+      "triangles": 768
+    },
+    {
+      "body": "Link6_L",
+      "material": "white",
+      "name": "k200_Link6_L_white",
+      "triangles": 1024
+    },
+    {
+      "body": "Link6_R",
+      "material": "dark",
+      "name": "k200_Link6_R_dark",
+      "triangles": 768
+    },
+    {
+      "body": "Link6_R",
+      "material": "gasket",
+      "name": "k200_Link6_R_gasket",
+      "triangles": 1152
+    },
+    {
+      "body": "Link6_R",
+      "material": "steel",
+      "name": "k200_Link6_R_steel",
+      "triangles": 768
+    },
+    {
+      "body": "Link6_R",
+      "material": "white",
+      "name": "k200_Link6_R_white",
+      "triangles": 1024
+    },
+    {
+      "body": "Link7_L",
+      "material": "black",
+      "name": "k200_Link7_L_black",
+      "triangles": 192
+    },
+    {
+      "body": "Link7_L",
+      "material": "gasket",
+      "name": "k200_Link7_L_gasket",
+      "triangles": 192
+    },
+    {
+      "body": "Link7_L",
+      "material": "silver",
+      "name": "k200_Link7_L_silver",
+      "triangles": 1728
+    },
+    {
+      "body": "Link7_L",
+      "material": "steel",
+      "name": "k200_Link7_L_steel",
+      "triangles": 1056
+    },
+    {
+      "body": "Link7_L",
+      "material": "white",
+      "name": "k200_Link7_L_white",
+      "triangles": 3904
+    },
+    {
+      "body": "Link7_R",
+      "material": "black",
+      "name": "k200_Link7_R_black",
+      "triangles": 192
+    },
+    {
+      "body": "Link7_R",
+      "material": "gasket",
+      "name": "k200_Link7_R_gasket",
+      "triangles": 192
+    },
+    {
+      "body": "Link7_R",
+      "material": "silver",
+      "name": "k200_Link7_R_silver",
+      "triangles": 1728
+    },
+    {
+      "body": "Link7_R",
+      "material": "steel",
+      "name": "k200_Link7_R_steel",
+      "triangles": 1056
+    },
+    {
+      "body": "Link7_R",
+      "material": "white",
+      "name": "k200_Link7_R_white",
+      "triangles": 3904
+    },
+    {
+      "body": "TCP_Link_L",
+      "material": "black",
+      "name": "k200_TCP_Link_L_black",
+      "triangles": 1488
+    },
+    {
+      "body": "TCP_Link_L",
+      "material": "cobalt",
+      "name": "k200_TCP_Link_L_cobalt",
+      "triangles": 1176
+    },
+    {
+      "body": "TCP_Link_L",
+      "material": "dark",
+      "name": "k200_TCP_Link_L_dark",
+      "triangles": 4792
+    },
+    {
+      "body": "TCP_Link_L",
+      "material": "gasket",
+      "name": "k200_TCP_Link_L_gasket",
+      "triangles": 576
+    },
+    {
+      "body": "TCP_Link_L",
+      "material": "green",
+      "name": "k200_TCP_Link_L_green",
+      "triangles": 42336
+    },
+    {
+      "body": "TCP_Link_L",
+      "material": "pearl",
+      "name": "k200_TCP_Link_L_pearl",
+      "triangles": 588
+    },
+    {
+      "body": "TCP_Link_L",
+      "material": "rubber",
+      "name": "k200_TCP_Link_L_rubber",
+      "triangles": 896
+    },
+    {
+      "body": "TCP_Link_L",
+      "material": "silver",
+      "name": "k200_TCP_Link_L_silver",
+      "triangles": 10604
+    },
+    {
+      "body": "TCP_Link_L",
+      "material": "steel",
+      "name": "k200_TCP_Link_L_steel",
+      "triangles": 7920
+    },
+    {
+      "body": "TCP_Link_R",
+      "material": "black",
+      "name": "k200_TCP_Link_R_black",
+      "triangles": 1488
+    },
+    {
+      "body": "TCP_Link_R",
+      "material": "cobalt",
+      "name": "k200_TCP_Link_R_cobalt",
+      "triangles": 1176
+    },
+    {
+      "body": "TCP_Link_R",
+      "material": "dark",
+      "name": "k200_TCP_Link_R_dark",
+      "triangles": 4792
+    },
+    {
+      "body": "TCP_Link_R",
+      "material": "gasket",
+      "name": "k200_TCP_Link_R_gasket",
+      "triangles": 576
+    },
+    {
+      "body": "TCP_Link_R",
+      "material": "green",
+      "name": "k200_TCP_Link_R_green",
+      "triangles": 42336
+    },
+    {
+      "body": "TCP_Link_R",
+      "material": "pearl",
+      "name": "k200_TCP_Link_R_pearl",
+      "triangles": 588
+    },
+    {
+      "body": "TCP_Link_R",
+      "material": "rubber",
+      "name": "k200_TCP_Link_R_rubber",
+      "triangles": 896
+    },
+    {
+      "body": "TCP_Link_R",
+      "material": "silver",
+      "name": "k200_TCP_Link_R_silver",
+      "triangles": 10604
+    },
+    {
+      "body": "TCP_Link_R",
+      "material": "steel",
+      "name": "k200_TCP_Link_R_steel",
+      "triangles": 7920
+    }
+  ],
+  "triangles": 620380,
+  "mjcf_vertex_readback_error_m": 8.3760045154442e-08
+}

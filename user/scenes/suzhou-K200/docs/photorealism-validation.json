@@ -1,0 +1,203 @@
+{
+  "v1_identity": {
+    "checked_arrays": [
+      "compression",
+      "ctrl",
+      "cup_force",
+      "feedback",
+      "lateral",
+      "physics_time",
+      "pitch_deg",
+      "qpos",
+      "sealed",
+      "time",
+      "valid",
+      "valves",
+      "yaw_deg"
+    ],
+    "byte_identical_arrays": [
+      "compression",
+      "ctrl",
+      "cup_force",
+      "feedback",
+      "lateral",
+      "physics_time",
+      "pitch_deg",
+      "qpos",
+      "sealed",
+      "time",
+      "valid",
+      "valves",
+      "yaw_deg"
+    ],
+    "sampled_yaw_max_error_deg": 0.0,
+    "files": {
+      "sim/motion.py": {
+        "sha256": "c6bff0e7f5e890c89aebbba18c0045a592612a4bd383874051bbeba26b76ee41",
+        "match": true
+      },
+      "sim/physics.py": {
+        "sha256": "45fbfe8d98e91099abd5d6ad4301c0e198f090266d8803e480fb55ea7c4e3776",
+        "match": true
+      },
+      "sim/capture23/registration.py": {
+        "sha256": "07aa01a69e5cd2b843acb7f104fa3d1f1f211245c8d151fee9277382a45a08a1",
+        "match": true
+      },
+      "sim/capture23/retarget.py": {
+        "sha256": "2cb391656f377d088824bda6fd1ebda23ec69d2b171c8a4b8610df527cb8cdc6",
+        "match": true
+      },
+      "sim/capture23/solve.py": {
+        "sha256": "07c3cb926a51482abc85971df6d1081a673ae7823cd476b949999d31d5af0529",
+        "match": true
+      },
+      "sim/dec23.xml": {
+        "sha256": "bf550acdeffa0b74da0a2bf42ffeb635e66390c5a45cb919ae35e1a67f9045ea",
+        "match": true
+      },
+      "sim/results/dec23/capture.npz": {
+        "sha256": "b201acb5b1989bec08e2154a758a7edad0068b4d031a634ef07f186c646c3e2d",
+        "match": true
+      },
+      "sim/results/dec23/head.mp4": {
+        "sha256": "307651a06be1f40f06491ff01eec39833a21a940fe1cc0af37f274c0a63d11ad",
+        "match": true
+      },
+      "data/dec23/videos/observation.images.head/chunk-000/file-000.mp4": {
+        "sha256": "9afe4186c3fe5300a6e8e4ccb1e7a1ec3d1da41878267e80ad448cde3052b5c9",
+        "match": true
+      }
+    }
+  },
+  "streams": {
+    "recording": {
+      "width": 640,
+      "height": 480,
+      "pix_fmt": "yuv420p",
+      "avg_frame_rate": "30/1",
+      "duration": "67.766667",
+      "nb_frames": "2033",
+      "pts_max_error_seconds": 3.333333467026023e-07
+    },
+    "v1.0": {
+      "width": 640,
+      "height": 480,
+      "pix_fmt": "yuv420p",
+      "color_range": "tv",
+      "color_space": "bt709",
+      "avg_frame_rate": "30/1",
+      "duration": "67.766667",
+      "nb_frames": "2033",
+      "pts_max_error_seconds": 3.333333467026023e-07
+    },
+    "optimized": {
+      "width": 640,
+      "height": 480,
+      "pix_fmt": "yuv420p",
+      "color_range": "tv",
+      "color_space": "bt709",
+      "avg_frame_rate": "30/1",
+      "duration": "67.766667",
+      "nb_frames": "2033",
+      "pts_max_error_seconds": 3.333333467026023e-07
+    },
+    "comparison": {
+      "width": 1920,
+      "height": 608,
+      "pix_fmt": "yuv420p",
+      "color_range": "tv",
+      "color_space": "bt709",
+      "avg_frame_rate": "30/1",
+      "duration": "67.766667",
+      "nb_frames": "2033",
+      "pts_max_error_seconds": 3.333333467026023e-07
+    }
+  },
+  "fully_decoded": 2033,
+  "source_columns": [
+    "recording",
+    "v1.0",
+    "optimized"
+  ],
+  "source_frames_checked_per_column": 2033,
+  "peak_column_rgb_mae": [
+    1.3697797309027777,
+    0.6434548611111112,
+    1.0326584201388889
+  ],
+  "distinguishable_transitions_checked_both_directions": [
+    1949,
+    1837,
+    1786
+  ],
+  "peak_column_error_frame_1based": [
+    1380,
+    251,
+    1751
+  ],
+  "saved_frames_1based": [
+    1,
+    421,
+    511,
+    606,
+    742,
+    1083,
+    1399,
+    1551,
+    1729,
+    2033
+  ],
+  "grayscale_mae": {
+    "full": {
+      "pixels": 624537600,
+      "frames": 2033,
+      "v1": 50.608498732502255,
+      "optimized": 13.290530682219934,
+      "reduction_percent": 73.73853993877837
+    },
+    "workspace": {
+      "pixels": 212306190,
+      "frames": 2033,
+      "v1": 47.02536685341111,
+      "optimized": 12.017866144176013,
+      "reduction_percent": 74.44386519803562
+    },
+    "dynamic": {
+      "pixels": 71632678,
+      "frames": 2033,
+      "v1": 33.96798826926448,
+      "optimized": 27.703257024678038,
+      "reduction_percent": 18.44304465406039
+    },
+    "steel_first_511": {
+      "pixels": 7767200,
+      "frames": 511,
+      "v1": 67.61991245236379,
+      "optimized": 3.5181681944587497,
+      "reduction_percent": 94.7971417488344
+    }
+  },
+  "metrics_definition": {
+    "signal": "FFmpeg RGB24 + OpenCV RGB2GRAY, 0 to 255",
+    "weighting": "All pixels in each region, summed over eligible frames",
+    "workspace_xyxy_exclusive": [
+      35,
+      235,
+      625,
+      412
+    ],
+    "steel_first_511_xyxy_exclusive": [
+      160,
+      270,
+      350,
+      350
+    ],
+    "dynamic": "Rendered arm and carton masks, 3 px ellipse erosion, identical mask for both comparisons"
+  },
+  "sha256": {
+    "head.mp4": "83de83ff2d2c46998336e6924288bc5afa1ec59ca834963b3af8e31984d555fe",
+    "K200-head-three.mp4": "ef4cd0a9983226538e9c340e24ecb94c474b9a76c4c9492852fc3a79d4e3ee0d",
+    "dynamic.npy": "297438eed0b1205d2cec12ee7cb4d008aae236c64a13860f3a85263de6e5f4cc"
+  }
+}

@@ -1,0 +1,20 @@
+# Marvin 双臂，每侧 7 轴。整机模型由 scripts/prepare_model.py 生成到 generated/<组合名>/。
+# TCP 取机型末端 TCP_Link（相对 Link7 约 95 mm，含实物工具），方向沿用该连杆。
+root_frame: Chassis_Link
+
+chains:
+  left:
+    flange: {link: TCP_Link_L, xyz: [0.0, 0.0, 0.0], rpy: [0.0, 0.0, 0.0]}
+    tcp: left_tcp
+    shoulder: Link1_L
+    elbow: Link4_L
+    joints: [Joint1_L, Joint2_L, Joint3_L, Joint4_L, Joint5_L, Joint6_L, Joint7_L]
+  right:
+    flange: {link: TCP_Link_R, xyz: [0.0, 0.0, 0.0], rpy: [0.0, 0.0, 0.0]}
+    tcp: right_tcp
+    shoulder: Link1_R
+    elbow: Link4_R
+    joints: [Joint1_R, Joint2_R, Joint3_R, Joint4_R, Joint5_R, Joint6_R, Joint7_R]
+
+body_groups: {}
+external_groups: {}

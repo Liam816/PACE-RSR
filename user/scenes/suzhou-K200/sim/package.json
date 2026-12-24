@@ -1,0 +1,12 @@
+{
+  "name": "k200-offline-viewer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node viewer.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1",
+    "three": "0.185.1"
+  }
+}

@@ -1,0 +1,858 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="marvin_m6_s_ccs_696">
+  <link name="Chassis_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.00236220058859249 -4.35357827315635E-09 0.0521927266627723" />
+      <mass value="805.449285844632" />
+      <inertia ixx="30.0099752563819" ixy="-3.69056223347191E-08" ixz="-0.114683104080179" iyy="57.2116123105006" iyz="1.54570734733848E-08" izz="77.0223634623709" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Chassis_Link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Chassis_Link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="Footprint_Link">
+  </link>
+  <joint name="Footprint_Joint" type="fixed">
+    <origin rpy="0 0 0" xyz="0 0 -0.075" />
+    <parent link="Chassis_Link" />
+    <child link="Footprint_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Sliding_Block_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.354397423903331 1.77741547259306E-05 -0.0441376128333484" />
+      <mass value="0.951507399371897" />
+      <inertia ixx="0.0148268853890284" ixy="-2.28327485063435E-06" ixz="-0.000406547003580785" iyy="0.0116567237841702" iyz="-4.69800734491564E-07" izz="0.0125309132831056" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Sliding_Block_Link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Sliding_Block_Link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Sliding_Block_Joint" type="fixed">
+    <origin rpy="-3.1415853071795863 0 0" xyz="-0.1895 -4.8486307363847674e-06 1.03249999998219" />
+    <parent link="Chassis_Link" />
+    <child link="Sliding_Block_Link" />
+  </joint>
+  <link name="Arm_Stand_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="1.14801423081595 0.148182565290727 0.00974006972074871" />
+      <mass value="5466.39864110288" />
+      <inertia ixx="3358.28034488337" ixy="-521.188105206611" ixz="-12.610516519922" iyy="4563.16867897642" iyz="-3.87384499116526" izz="3529.09870122504" />
+    </inertial>
+  </link>
+  <joint name="Arm_Stand_Joint" type="fixed">
+    <origin rpy="-1.5708 0 0" xyz="0.3505 0 0" />
+    <parent link="Sliding_Block_Link" />
+    <child link="Arm_Stand_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Left_Base_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="1.14801423081595 -0.148182565290726 -0.101740069720749" />
+      <mass value="5466.39864110288" />
+      <inertia ixx="3358.28034488337" ixy="521.188105206611" ixz="12.610516519922" iyy="4563.16867897642" iyz="-3.87384499116526" izz="3529.09870122504" />
+    </inertial>
+  </link>
+  <joint name="Left_Base_Joint" type="fixed">
+    <origin rpy="1.5708 0 0" xyz="0.3505 -0.092 0" />
+    <parent link="Sliding_Block_Link" />
+    <child link="Left_Base_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Right_Base_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="1.14801423081595 0.148182565290727 -0.0822599302792513" />
+      <mass value="5466.39864110288" />
+      <inertia ixx="3358.28034488337" ixy="-521.188105206611" ixz="-12.610516519922" iyy="4563.16867897642" iyz="-3.87384499116526" izz="3529.09870122504" />
+    </inertial>
+  </link>
+  <joint name="Right_Base_Joint" type="fixed">
+    <origin rpy="-1.5708 0 0" xyz="0.3505 0.092 0" />
+    <parent link="Sliding_Block_Link" />
+    <child link="Right_Base_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Head_rotation_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="7.88786422234455E-05 -0.00731268138170582 0.0890442983381867" />
+      <mass value="0.529833290016892" />
+      <inertia ixx="0.000253353709679469" ixy="-1.54581535220916E-07" ixz="8.30005919828014E-07" iyy="0.000331576975774468" iyz="2.66693446657823E-05" izz="0.000212332812272527" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Head_rotation_Link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Head_rotation_Link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Head_rotation_Joint" type="fixed">
+    <origin rpy="-3.1415853071795863 0 0" xyz="0.3805 0 -0.1045" />
+    <parent link="Sliding_Block_Link" />
+    <child link="Head_rotation_Link" />
+  </joint>
+  <link name="Head_Camera_Stand_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="1.35483231456261 1.1512702291494E-07 -0.0335012554667743" />
+      <mass value="4629.66948427618" />
+      <inertia ixx="3061.03047645597" ixy="0.0032344367172506" ixz="-0.000391101337501139" iyy="2787.897291528" iyz="-0.000191009709133326" izz="1507.35283360084" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Head_Camera_Stand_Link_1016.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Head_Camera_Stand_Link_1016.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Head_Camera_Stand_Joint" type="fixed">
+    <origin rpy="1.5708005682468071 0.52359877559440404 2.1207259552902258e-06" xyz="0 -0.044999999999999998 0.11650000000000001" />
+    <parent link="Head_rotation_Link" />
+    <child link="Head_Camera_Stand_Link" />
+  </joint>
+  <link name="Head_Camera_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.000259930279084025 -0.0728174347115569 -1.02711423081475" />
+      <mass value="5466.39864110288" />
+      <inertia ixx="3529.09870122504" ixy="-3.8738449911659" ixz="12.6105165199218" iyy="4563.16867897644" iyz="521.188105206594" izz="3358.28034488335" />
+    </inertial>
+  </link>
+  <joint name="Head_Camera_Joint" type="fixed">
+    <origin rpy="3.1416 -1.5708 0" xyz="0.0909 0 -0.035" />
+    <parent link="Head_Camera_Stand_Link" />
+    <child link="Head_Camera_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Torso_Camera_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.000259930279244947 -1.05692026427676 0.214948205449693" />
+      <mass value="5466.39864110288" />
+      <inertia ixx="3529.09870122504" ixy="13.0661669569789" ixz="-1.81853869003498" iyy="3174.22761401123" iyz="126.485750112625" izz="4747.22140984856" />
+    </inertial>
+  </link>
+  <joint name="Torso_Camera_Joint" type="fixed">
+    <origin rpy="0.43633 0 1.5708" xyz="0.44978 0.01 0.10368" />
+    <parent link="Sliding_Block_Link" />
+    <child link="Torso_Camera_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Front_Fisheye_Camera_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.0097400697207477 -0.148182565290724 0.988714230815952" />
+      <mass value="5466.39864110288" />
+      <inertia ixx="3529.09870122504" ixy="3.87384499116596" ixz="-12.6105165199217" iyy="4563.16867897643" iyz="521.188105206608" izz="3358.28034488336" />
+    </inertial>
+  </link>
+  <joint name="Front_Fisheye_Camera_Joint" type="fixed">
+    <origin rpy="1.5708 0 1.5708" xyz="0.5098 0 0" />
+    <parent link="Sliding_Block_Link" />
+    <child link="Front_Fisheye_Camera_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Left_Fisheye_Camera_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-1.34701423081651 -1.09323506777634 0.341497943778483" />
+      <mass value="5466.39864110288" />
+      <inertia ixx="3358.28034488337" ixy="444.650984101891" ixz="-272.179294717625" iyy="4306.67352810843" iyz="-446.608530155458" izz="3785.59385209303" />
+    </inertial>
+  </link>
+  <joint name="Left_Fisheye_Camera_Joint" type="fixed">
+    <origin rpy="2.0959 0 -3.1416" xyz="-0.038 0.2428 1.6378" />
+    <parent link="Chassis_Link" />
+    <child link="Left_Fisheye_Camera_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Behind_Fisheye_Camera_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.00974006971869476 -1.19523432924367 -1.4691199910497" />
+      <mass value="5466.39864110288" />
+      <inertia ixx="3529.09870122504" ixy="-1.62519936814481" ixz="13.0916205615876" iyy="4705.09368058143" iyz="283.708576145083" izz="3216.35534327836" />
+    </inertial>
+  </link>
+  <joint name="Behind_Fisheye_Camera_Joint" type="fixed">
+    <origin rpy="1.7453 0 -1.5708" xyz="-0.34534 0 1.4426" />
+    <parent link="Chassis_Link" />
+    <child link="Behind_Fisheye_Camera_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Radar_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.0097400697200524 -1.29051423081604 1.44247743470927" />
+      <mass value="5466.39864110288" />
+      <inertia ixx="3529.09870122506" ixy="12.6105165198334" ixz="3.87384499089531" iyy="3358.28034488335" iyz="-521.188105206613" izz="4563.16867897642" />
+    </inertial>
+  </link>
+  <joint name="Radar_Joint" type="fixed">
+    <origin rpy="-3.1416 0 -1.5708" xyz="0.0185 0 1.9632" />
+    <parent link="Chassis_Link" />
+    <child link="Radar_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Right_Fisheye_Camera_Link">
+    <inertial>
+      <origin rpy="0 0 0" xyz="1.34701423081538 -1.0834698197728 0.358353677642369" />
+      <mass value="5466.39864110288" />
+      <inertia ixx="3358.28034488336" ixy="-457.294099069278" ixz="250.356092580486" iyy="4299.95229357019" iyz="-450.462321320573" izz="3792.31508663128" />
+    </inertial>
+  </link>
+  <joint name="Right_Fisheye_Camera_Joint" type="fixed">
+    <origin rpy="2.0959 0 0" xyz="-0.038 -0.2428 1.6378" />
+    <parent link="Chassis_Link" />
+    <child link="Right_Fisheye_Camera_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Base_L">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-9.9E-05 -0.000277 0.065583" />
+      <mass value="5.5745" />
+      <inertia ixx="0.013114" ixy="-7E-06" ixz="-1.5E-05" iyy="0.0132" iyz="4.8E-05" izz="0.014677" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/left_base_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.5451 0.56471 0.60392 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/left_base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint0_L" type="fixed">
+    <origin rpy="0 0 0" xyz="0 0 0" />
+    <parent link="Left_Base_Link" />
+    <child link="Base_L" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Link1_L">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.000142 -0.000279 -0.038052" />
+      <mass value="8.281" />
+      <inertia ixx="0.057135" ixy="-3.6E-05" ixz="0.00026" iyy="0.061826" iyz="-7E-05" izz="0.020826" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/left_Link-J1.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/left_Link-J1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint1_L" type="revolute">
+    <origin rpy="0 0 0" xyz="0 0 0.305" />
+    <parent link="Base_L" />
+    <child link="Link1_L" />
+    <axis xyz="0 0 1" />
+    <limit effort="108" lower="-3.0805" upper="3.0805" velocity="3.1416" />
+  </joint>
+  <link name="Link2_L">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.000103 0.10762 0.007572" />
+      <mass value="5.9647" />
+      <inertia ixx="0.067552" ixy="4.7E-05" ixz="-1.1E-05" iyy="0.020898" iyz="-0.004977" izz="0.063214" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/left_Link-J2.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/left_Link-J2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint2_L" type="revolute">
+    <origin rpy="1.5708 0 0" xyz="0 0 0" />
+    <parent link="Link1_L" />
+    <child link="Link2_L" />
+    <axis xyz="0 0 1" />
+    <limit effort="108" lower="-2.0682" upper="2.0682" velocity="3.1416" />
+  </joint>
+  <link name="Link3_L">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.0145 0.002547 -0.066586" />
+      <mass value="5.6406" />
+      <inertia ixx="0.067433" ixy="0.000133" ixz="0.005681" iyy="0.070039" iyz="0.001028" izz="0.011751" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/left_Link-J3.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/left_Link-J3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint3_L" type="revolute">
+    <origin rpy="-1.5708 0 0" xyz="0 0.5 0" />
+    <parent link="Link2_L" />
+    <child link="Link3_L" />
+    <axis xyz="0 0 1" />
+    <limit effort="66" lower="-3.0805" upper="3.0805" velocity="3.1416" />
+  </joint>
+  <link name="Link4_L">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.011043 -0.064625 0.007523" />
+      <mass value="3.3145" />
+      <inertia ixx="0.02583" ixy="-0.002483" ixz="-0.000288" iyy="0.009936" iyz="0.001657" izz="0.023779" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/left_Link-J4.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/left_Link-J4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint4_L" type="revolute">
+    <origin rpy="-1.5708 0 3.1416" xyz="0.023 0 0" />
+    <parent link="Link3_L" />
+    <child link="Link4_L" />
+    <axis xyz="0 0 1" />
+    <limit effort="66" lower="-2.5045" upper="1.0210" velocity="3.1416" />
+  </joint>
+  <link name="Link5_L">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.000212 -0.006424 -0.13848" />
+      <mass value="2.9252" />
+      <inertia ixx="0.017563" ixy="-4E-06" ixz="5.5E-05" iyy="0.015695" iyz="-0.001572" izz="0.005691" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/left_Link-J5.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.5451 0.56471 0.60392 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/left_Link-J5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint5_L" type="revolute">
+    <origin rpy="-1.5708 0 3.1416" xyz="0.023 -0.43 0" />
+    <parent link="Link4_L" />
+    <child link="Link5_L" />
+    <axis xyz="0 0 1" />
+    <limit effort="18" lower="-3.0805" upper="3.0805" velocity="3.1416" />
+  </joint>
+  <link name="Link6_L">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.027149 -0.000533 -0.011163" />
+      <mass value="2.3349" />
+      <inertia ixx="0.003879" ixy="-2.8E-05" ixz="0.001777" iyy="0.009199" iyz="-1.3E-05" izz="0.009039" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/left_Link-J6.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/left_Link-J6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint6_L" type="revolute">
+    <origin rpy="1.5708 -1.5708 0" xyz="0 0 0" />
+    <parent link="Link5_L" />
+    <child link="Link6_L" />
+    <axis xyz="0 0 1" />
+    <limit effort="18" lower="-1.0210" upper="1.0210" velocity="3.1416" />
+  </joint>
+  <link name="Link7_L">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-6.3E-05 -0.047715 0.010756" />
+      <mass value="0.89196" />
+      <inertia ixx="0.004108" ixy="9E-06" ixz="3E-06" iyy="0.002218" iyz="0.000586" izz="0.002855" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/left_Link-J7.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.5451 0.56471 0.60392 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/left_Link-J7.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint7_L" type="revolute">
+    <origin rpy="1.5708 -1.5708 0" xyz="0 0 0" />
+    <parent link="Link6_L" />
+    <child link="Link7_L" />
+    <axis xyz="0 0 1" />
+    <limit effort="18" lower="-1.5708" upper="1.5708" velocity="3.1416" />
+  </joint>
+  <link name="TCP_Link_L">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/TCP_Link_L.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/TCP_Link_L.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="JointTCP_L" type="fixed">
+    <origin rpy="1.5708 -1.5708 0" xyz="0 -0.095 0" />
+    <parent link="Link7_L" />
+    <child link="TCP_Link_L" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Clamp_box_left_link">
+  </link>
+  <joint name="Clamp_box_left_joint" type="fixed">
+    <origin rpy="0 0 0" xyz="0.066 0 0.105" />
+    <parent link="TCP_Link_L" />
+    <child link="Clamp_box_left_link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Base_R">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-9.9E-05 -0.000277 0.065583" />
+      <mass value="5.574488" />
+      <inertia ixx="0.013114" ixy="-7E-06" ixz="-1.5E-05" iyy="0.0132" iyz="4.8E-05" izz="0.014677" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/right_base_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.5451 0.56471 0.60392 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/right_base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint0_R" type="fixed">
+    <origin rpy="0 0 0" xyz="0 0 0" />
+    <parent link="Right_Base_Link" />
+    <child link="Base_R" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Link1_R">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.000142 -0.000279 -0.038052" />
+      <mass value="8.280965" />
+      <inertia ixx="0.057135" ixy="-3.6E-05" ixz="0.00026" iyy="0.061826" iyz="-7E-05" izz="0.020826" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/right_Link-J1.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/right_Link-J1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint1_R" type="revolute">
+    <origin rpy="0 0 0" xyz="0 0 0.305" />
+    <parent link="Base_R" />
+    <child link="Link1_R" />
+    <axis xyz="0 0 1" />
+    <limit effort="108" lower="-3.0805" upper="3.0805" velocity="3.1416" />
+  </joint>
+  <link name="Link2_R">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.000103 0.10762 0.007572" />
+      <mass value="5.9647" />
+      <inertia ixx="0.067552" ixy="4.7E-05" ixz="-1.1E-05" iyy="0.020898" iyz="-0.004977" izz="0.063214" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/right_Link-J2.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/right_Link-J2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint2_R" type="revolute">
+    <origin rpy="1.5708 0 0" xyz="0 0 0" />
+    <parent link="Link1_R" />
+    <child link="Link2_R" />
+    <axis xyz="0 0 1" />
+    <limit effort="108" lower="-2.0682" upper="2.0682" velocity="3.1416" />
+  </joint>
+  <link name="Link3_R">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.0145 0.002547 -0.066586" />
+      <mass value="5.640631" />
+      <inertia ixx="0.067433" ixy="0.000133" ixz="0.005681" iyy="0.070039" iyz="0.001028" izz="0.011751" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/right_Link-J3.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/right_Link-J3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint3_R" type="revolute">
+    <origin rpy="-1.5708 0 0" xyz="0 0.5 0" />
+    <parent link="Link2_R" />
+    <child link="Link3_R" />
+    <axis xyz="0 0 1" />
+    <limit effort="66" lower="-3.0805" upper="3.0805" velocity="3.1416" />
+  </joint>
+  <link name="Link4_R">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.011043 -0.064625 0.007523" />
+      <mass value="3.314539" />
+      <inertia ixx="0.02583" ixy="-0.002483" ixz="-0.000288" iyy="0.009936" iyz="0.001657" izz="0.023779" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/right_Link-J4.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/right_Link-J4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint4_R" type="revolute">
+    <origin rpy="-1.5708 0 3.1416" xyz="0.023 0 0" />
+    <parent link="Link3_R" />
+    <child link="Link4_R" />
+    <axis xyz="0 0 1" />
+    <limit effort="66" lower="-2.5045" upper="1.0210" velocity="3.1416" />
+  </joint>
+  <link name="Link5_R">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.000171 0.006376 -0.138499" />
+      <mass value="2.925222" />
+      <inertia ixx="0.017569" ixy="4E-06" ixz="5.3E-05" iyy="0.0157" iyz="0.001584" izz="0.005694" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/right_Link-J5.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.5451 0.56471 0.60392 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/right_Link-J5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint5_R" type="revolute">
+    <origin rpy="-1.5708 0 3.1416" xyz="0.023 -0.43 0" />
+    <parent link="Link4_R" />
+    <child link="Link5_R" />
+    <axis xyz="0 0 1" />
+    <limit effort="18" lower="-3.0805" upper="3.0805" velocity="3.1416" />
+  </joint>
+  <link name="Link6_R">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.027312 -0.000526 0.011163" />
+      <mass value="2.334885" />
+      <inertia ixx="0.003879" ixy="-3.9E-05" ixz="-0.001768" iyy="0.009178" iyz="1.4E-05" izz="0.009019" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/right_Link-J6.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.89804 0.91765 0.92941 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/right_Link-J6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint6_R" type="revolute">
+    <origin rpy="1.5708 -1.5708 0" xyz="0 0 0" />
+    <parent link="Link5_R" />
+    <child link="Link6_R" />
+    <axis xyz="0 0 1" />
+    <limit effort="18" lower="-1.0210" upper="1.0210" velocity="3.1416" />
+  </joint>
+  <link name="Link7_R">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-7.7E-05 -0.04767 0.011429" />
+      <mass value="0.89196" />
+      <inertia ixx="0.004099" ixy="-3E-06" ixz="-3E-06" iyy="0.002205" iyz="0.000558" izz="0.002858" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/visual/right_Link-J7.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.5451 0.56471 0.60392 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/collision/right_Link-J7.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Joint7_R" type="revolute">
+    <origin rpy="1.5708 -1.5708 0" xyz="0 0 0" />
+    <parent link="Link6_R" />
+    <child link="Link7_R" />
+    <axis xyz="0 0 1" />
+    <limit effort="18" lower="-1.5708" upper="1.5708" velocity="3.1416" />
+  </joint>
+  <link name="TCP_Link_R">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/TCP_Link_R.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/TCP_Link_R.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="JointTCP_R" type="fixed">
+    <origin rpy="1.5708 -1.5708 0" xyz="0 -0.095 0" />
+    <parent link="Link7_R" />
+    <child link="TCP_Link_R" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Clamp_box_right_link">
+  </link>
+  <joint name="Clamp_box_right_joint" type="fixed">
+    <origin rpy="0 0 0" xyz="0.066 0 0.105" />
+    <parent link="TCP_Link_R" />
+    <child link="Clamp_box_right_link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Hand_Link_R">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Hand.STL" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Hand.STL" scale="0.001 0.001 0.001" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="JointHand_R" type="fixed">
+    <origin rpy="0 0 3.14159" xyz="0.066 0.057 0" />
+    <parent link="TCP_Link_R" />
+    <child link="Hand_Link_R" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Hand_Link_L">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Hand.STL" scale="0.001 0.001 0.001" />
+      </geometry>
+      <material name="">
+        <color rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://marvin_urdf/meshes/Hand.STL" scale="0.001 0.001 0.001" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="JointHand_L" type="fixed">
+    <origin rpy="0 0 3.14159" xyz="0.067 0.057 0" />
+    <parent link="TCP_Link_L" />
+    <child link="Hand_Link_L" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="left_flange" />
+  <joint name="left_flange_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="TCP_Link_L" />
+    <child link="left_flange" />
+  </joint>
+  <link name="left_tcp" />
+  <joint name="left_tcp_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="left_flange" />
+    <child link="left_tcp" />
+  </joint>
+  <link name="right_flange" />
+  <joint name="right_flange_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="TCP_Link_R" />
+    <child link="right_flange" />
+  </joint>
+  <link name="right_tcp" />
+  <joint name="right_tcp_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="right_flange" />
+    <child link="right_tcp" />
+  </joint>
+</robot>

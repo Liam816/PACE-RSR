@@ -1,0 +1,200 @@
+{
+  "schema_version": 3,
+  "robot_profile": "marvin",
+  "source_robot_type": "bi_marvin",
+  "fps": 30,
+  "converted_episode_count": 1,
+  "excluded_episodes": [],
+  "episode_index_map": {
+    "0": 0
+  },
+  "kinematics": {
+    "urdf_path": "model/robot.urdf",
+    "urdf_sha256": "6204dbe25a496cd919f5b3882e46934ef3998bbec5d95712cadd2f33631c1060",
+    "model_files_sha256": {
+      "robot.urdf": "6204dbe25a496cd919f5b3882e46934ef3998bbec5d95712cadd2f33631c1060",
+      "manifest.json": "006d90c0ea7b00892db7c50f55394c8510e7167a25ad66e46f036bd07d96d02e",
+      "kinematics.yaml": "787cacb5de7e81addbfa23f16e236f06c18b919d88bd8c8b148923ff671c1297"
+    },
+    "model_source": "dataset_capture_model",
+    "capture_urdf_verified": true,
+    "capture_openarm": {
+      "sha256": {
+        "robot.urdf": "6204dbe25a496cd919f5b3882e46934ef3998bbec5d95712cadd2f33631c1060",
+        "manifest.json": "006d90c0ea7b00892db7c50f55394c8510e7167a25ad66e46f036bd07d96d02e",
+        "kinematics.yaml": "787cacb5de7e81addbfa23f16e236f06c18b919d88bd8c8b148923ff671c1297",
+        "build.json": "c6a7ca239386a269889309171ddc9e141ab52ba7b18eef6854092a8bd6b2af9d"
+      },
+      "openarm_commit": "739afd5e6ec361fbfb1cd0d5999791e0f29de804",
+      "recorder_dirty": false
+    },
+    "capture_native_commit": "422843923f282d88dbf95c16b33f192b0e960259",
+    "setup": "marvin_quest",
+    "fixed_positions": {
+      "Sliding_Block_Joint": 0.66,
+      "Head_rotation_Joint": 0.0,
+      "Head_Camera_Stand_Joint": 0.5235987755982988
+    },
+    "root_frame": "Chassis_Link",
+    "end_effector": "tcp",
+    "end_frames": [
+      "left_tcp",
+      "right_tcp"
+    ],
+    "joint_names": [
+      "Joint1_L",
+      "Joint2_L",
+      "Joint3_L",
+      "Joint4_L",
+      "Joint5_L",
+      "Joint6_L",
+      "Joint7_L",
+      "Joint1_R",
+      "Joint2_R",
+      "Joint3_R",
+      "Joint4_R",
+      "Joint5_R",
+      "Joint6_R",
+      "Joint7_R"
+    ],
+    "pinocchio_version": "N/A (MuJoCo FK)"
+  },
+  "pose_labels": {
+    "position_unit": "meters",
+    "rotation_representation": "rotation_6d_first_two_columns",
+    "joint_state_angle_unit": "degrees",
+    "kvdb_joint_vector_dim": 14,
+    "joint_state_feature_names": [
+      "Joint1_L",
+      "Joint2_L",
+      "Joint3_L",
+      "Joint4_L",
+      "Joint5_L",
+      "Joint6_L",
+      "Joint7_L",
+      "Joint1_R",
+      "Joint2_R",
+      "Joint3_R",
+      "Joint4_R",
+      "Joint5_R",
+      "Joint6_R",
+      "Joint7_R"
+    ],
+    "act_joint_state_feature_names": [
+      "Joint1_L",
+      "Joint2_L",
+      "Joint3_L",
+      "Joint4_L",
+      "Joint5_L",
+      "Joint6_L",
+      "Joint7_L",
+      "Joint1_R",
+      "Joint2_R",
+      "Joint3_R",
+      "Joint4_R",
+      "Joint5_R",
+      "Joint6_R",
+      "Joint7_R"
+    ],
+    "gripper_fields": [
+      "left_claw",
+      "right_claw",
+      "act_left_claw",
+      "act_right_claw"
+    ],
+    "end_effector": "tcp",
+    "eef_vector_dim": 20,
+    "eef_state_order": [
+      "left_pos",
+      "left_rot",
+      "left_claw",
+      "right_pos",
+      "right_rot",
+      "right_claw"
+    ],
+    "eef_action_order": [
+      "act_left_pos",
+      "act_left_rot",
+      "act_left_claw",
+      "act_right_pos",
+      "act_right_rot",
+      "act_right_claw"
+    ],
+    "gripper_validity": {
+      "eef_state": "observation.suction_valid",
+      "eef_action": "action.suction_valid"
+    },
+    "suction": {
+      "sides": [
+        "left",
+        "right"
+      ],
+      "clock": "latest host monotonic event at or before head image read",
+      "action.suction": "last successfully sent UDP command, attach=1 release=0",
+      "action.suction_valid": "a command has been sent on this channel since startup",
+      "observation.suction": "vacuum/stat output_attach, DO on=1 off=0",
+      "observation.suction_valid": "fresh DO since last send, no reported communication loss",
+      "max_age_s": 1.0,
+      "invalid_fill": 0
+    }
+  },
+  "camera_map": {
+    "observation.images.head": "top",
+    "observation.images.fisheye_1": "fisheye_1"
+  },
+  "camera_time_order": [
+    "head",
+    "fisheye_1"
+  ],
+  "tasks": {
+    "0": "Pull the box to the center of the table with the right suction cup, then release it."
+  },
+  "episode_tasks": {
+    "0": [
+      "Pull the box to the center of the table with the right suction cup, then release it."
+    ]
+  },
+  "episode_labels": {
+    "unlabelled_policy": "error",
+    "overridden_unlabelled_episodes": [],
+    "original_success_preserved_in_pose": true
+  },
+  "action_provenance": {
+    "kinds": {
+      "0": "native_accepted_target",
+      "1": "driver_servo_reference",
+      "2": "home_accepted_target"
+    },
+    "selected": [
+      "native_accepted_target",
+      "driver_servo_reference",
+      "home_accepted_target"
+    ],
+    "selection_mask": "action.selected",
+    "time_field": "observation.source_time[1]",
+    "clock": "virtual CLOCK_MONOTONIC seconds",
+    "time_meanings": [
+      "Body accepted teleop cycle",
+      "driver queued servo reference",
+      "home command submission"
+    ],
+    "phase_field": "observation.control_phase",
+    "phases": {
+      "0": "teleop_or_hold",
+      "1": "A_return_including_wait_and_settle"
+    }
+  },
+  "validation": {
+    "capture_thresholds_ms": {
+      "telemetry_timeout_ms": 200,
+      "max_skew_ms": 60,
+      "max_frame_gap_ms": 100
+    },
+    "body_cycle_timestamp_available": true,
+    "reject_joint_error": false,
+    "max_joint_error_deg": 15,
+    "max_source_skew_ms": null,
+    "max_frame_gap_ms": null
+  },
+  "time_axis": "frame_index/fps; virtual monotonic source times retained; no shifting or repair"
+}

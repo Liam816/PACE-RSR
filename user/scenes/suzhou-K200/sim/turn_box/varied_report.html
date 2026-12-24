@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K200 转箱轨迹对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f3;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#152623;font-variant-numeric:tabular-nums}
+main{max-width:1320px;margin:auto;padding:36px 28px}header,.tabs,.pair,.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:29px;margin:6px 0}h2{font-size:17px;margin:4px 0}small,p,footer{color:#546764;font-size:14px;line-height:1.7}
+button{border:1px solid #bbc8c4;background:transparent;color:#334b49;font-weight:560;padding:10px 16px;border-radius:7px;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#154a46;border-color:#154a46}
+.panel,article{background:white;border:1px solid #dee5e1;border-radius:12px;padding:18px;margin:10px 0}
+article{flex:1 1 370px;min-width:0}svg{width:100%;display:block;margin:5px 0}text{font-size:12px;fill:#556864}
+.panel{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;text-align:right}
+th,td{padding:11px 8px;border-bottom:1px solid #e7ebe9}th{color:#576562;font-weight:500;font-size:13px;text-align:right}th:first-child,td:first-child{text-align:left}
+tr[data-k]{cursor:pointer}tr[data-k]:hover,tr.current{background:#f0f6f1}
+i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 0;background:#dce4e2}b{font-weight:650}
+#tip{font-size:14px;color:#42615c}#total{color:#166257;font-size:23px}footer{margin:15px 0}#slide{width:100%;accent-color:#146b60;cursor:pointer}
+</style><main>
+<header><div><small>K200　 /　15 kg　 /　单面单</small><h1>侧吸转箱轨迹对照</h1></div><div class="tabs" id="tabs"></div></header>
+<div class="row"><p id="pose"></p><b id="total"></b></div>
+<div class="pair" id="charts"></div>
+<div class="panel"><div class="row"><h2 id="selected"></h2><span id="tip"></span></div>
+<input type="range" id="slide" min="0" max="199" value="80" aria-label="开阀后时间">
+<small>横轴从右阀开启算起。拖动滑块读数，点表格中的任一行突出显示对应轨迹。</small></div>
+<div class="panel"><table><thead><tr><th>动作种子</th><th>吸附杯</th><th>偏心 mm</th><th>入射差 °</th><th>最大压缩 mm</th><th>密封到抽离 s</th><th>ΔJ5 °</th><th>转 30° 时 ΔY mm</th><th>带载转角 °</th><th>总转角 °</th><th>验收</th></tr></thead><tbody id="rows"></tbody></table><p id="note"></p></div>
+<footer>12 月 21 日的 61 段采集里，右阀开启期间 J5 变化的第 10、50、90 百分位为 −27.7°、−19.2°、−11.4°。手爪水平转过 30° 时，腕部 TCP 沿 +Y 的净位移对应为 75、129、186 mm。实采只有整手阀位，无法逐杯核验密封。<br>仿真按每毫秒数据验收，折线每 40 ms 取样。偏心、密封数和最大压缩取抽离起点，入射差为第一次接触时吸盘法向和箱面法向的水平偏差。带载转角从抽离至关阀，总转角取箱体从初始到结束的净旋转。</footer>
+</main>
+<script>
+const batches=__BATCHES__, colors=['#127967','#bf6122','#5051a2','#bc435c','#3880b2','#8a6c2a','#8655a3','#608530','#146178']
+const modes={matched:'常规起转',near:'提前起转',far:'先过挡边'}
+const el=id=>document.getElementById(id), fmt=(v,n=1)=>v==null?'—':v.toFixed(n)
+let batch=0,active=0
+const data=()=>batches[batch]
+function draw(){
+ let j=+el('slide').value, set=data(), r=set[active], s=r.curve[j]
+ el('selected').innerHTML='种子 '+r.seed+'　开阀后 '+fmt(.04*j,2)+' 秒'
+ el('tip').textContent=s?'ΔJ5 '+fmt(s[0])+'°　箱体转角 '+fmt(s[1])+'°　箱心 ΔY '+fmt(s[2],0)+' mm　密封 '+s[3]+'/14':'该轨迹已结束'
+ el('charts').innerHTML=['右腕 ΔJ5 / °','箱体转角 / °','箱心 ΔY / mm'].map((title,k)=>{
+ let lo=[-50,0,0][k], hi=[10,90,1100][k]
+ let x=i=>46+339*i/200, y=v=>12+172*(hi-v)/(hi-lo)
+ let graph='<article><h2>'+title+'</h2><svg viewBox="0 0 400 215">'
+ for(let m=0;m<=4;m++){let v=lo+(hi-lo)*m/4
+ graph+='<path stroke="#dee5e2" d="M46 '+y(v)+'h339"/><text x="39" y="'+(y(v)+4)+'" text-anchor="end">'+fmt(v,0)+'</text><text x="'+x(50*m)+'" y="204" text-anchor="middle">'+2*m+'s</text>'}
+ for(const i of [...set.keys()].sort((a,b)=>(a===active)-(b===active))){
+ let row=set[i], line=row.curve.map((z,t)=>x(t)+','+y(z[k])).join(' ')
+ graph+='<polyline fill="none" points="'+line+'" stroke="'+colors[i]+'" opacity="'+(i===active?1:.47)+'" stroke-width="'+(i===active?2.8:1.35)+'"/>'}
+ graph+='<path d="M'+x(j)+' 12v172" stroke="#283f39" stroke-dasharray="3 3"/>'
+ if(s)graph+='<circle cx="'+x(j)+'" cy="'+y(s[k])+'" r="4.5" fill="'+colors[active]+'" stroke="white"/>'
+ return graph+'</svg></article>'}).join('')
+ for(const tr of document.querySelectorAll('[data-k]'))tr.className=+tr.dataset.k===active?'current':''
+ el('note').textContent='种子 '+r.seed+'　抽离时密封的小吸盘编号（从 0 开始）　'+r.mask.map((v,i)=>v?i:null).filter(v=>v!=null).join(' · ')+'　最大向外回摆 '+fmt(r.max_outward_mm,4)+' mm　'+r.failures.join(' / ')
+}
+function load(i){
+ batch=i;active=Math.min(active,data().length-1)
+ let set=data(),r=set[0]
+ el('tabs').innerHTML=batches.map((b,n)=>'<button aria-pressed="'+(n===batch)+'" onclick="load('+n+')">'+(b.every(t=>t.mode===b[0].mode)?modes[b[0].mode]:'混合')+'</button>').join('')
+ el('pose').textContent=set.every(t=>t.start.join()==r.start.join())?'本组初态相同　 X '+fmt(r.start[0]*1000)+' mm　 Y '+fmt(r.start[1]*1000)+' mm　偏航 '+fmt(r.start[2],2)+'°':'本组初态不同'
+ el('total').textContent=set.filter(v=>v.success).length+' / '+set.length+' 通过'
+ el('rows').innerHTML=set.map((v,i)=>'<tr tabindex="0" data-k="'+i+'" onclick="active='+i+';draw()" onkeydown="if(event.key===\'Enter\')this.click()"><td><i style="background:'+colors[i]+'"></i> '+v.seed+'</td>'+[v.cups+'/14',fmt(v.grip_offset_mm),fmt(v.alignment_error_deg,2),fmt(v.compression_mm,2),fmt(v.sealed_before_draw_s,2),fmt(v.j5_delta),fmt(v.tcp_y_at_30deg_mm),fmt(v.held_turn_deg),fmt(v.rotation),v.success?'通过':'失败'].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')
+ draw()
+}
+el('slide').oninput=draw
+load(0)
+</script></html>
