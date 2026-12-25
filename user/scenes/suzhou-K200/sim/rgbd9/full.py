@@ -448,7 +448,7 @@ def measure_pose(q):
     )
 
 
-def generate(m, i, s, face="+Y", *, guard=None):
+def generate(m, i, s, face="+Y", *, guard=None, feedback=True, journal=None):
     """Choose joint controls from state at each rest. Never set the free joint."""
     from . import full_square, turns, return_turn
 
@@ -462,15 +462,25 @@ def generate(m, i, s, face="+Y", *, guard=None):
         path += ["relay_i", "repush_i", "recorner_i"]
     elif face == "-Y":
         path = ["push_i", "relay_i", "repush_i"]
+    from turn_box.feedback import Servo
+    from . import labels
+    servo = Servo(engine, ev, guard) if feedback else None
+    if journal is not None:
+        journal.update(events=ev,engine=engine)
     for stage in path + ["square_i"]:
         while engine.i < len(cmd):
             engine.step((False, ev["on_i"] <= engine.i < ev["off_i"]))
             if guard is not None and (engine.i % 10 == 0 or engine.breaks):
                 guard(engine, ev)
-        pose = measure_pose(engine.d.qpos)
+        pose = servo.observe().tolist() if servo else measure_pose(engine.d.qpos)
         poses.append(pose)
         print(f"{i:02d} {stage}", pose, flush=True)
         ev[stage] = len(cmd)
+        if servo and face == "-X" and stage=="push_i" and pose[1] <= .482:
+            # Wait here for a second observation without manufacturing a left push.
+            engine.cmd = np.vstack((cmd,np.tile(scene.HOME,(200,1))))
+            cmd = engine.cmd
+            continue
         if stage == "square_i":
             # A physical handover can proceed only when the scanned label
             # has come into view on the calibrated head camera.
@@ -480,6 +490,12 @@ def generate(m, i, s, face="+Y", *, guard=None):
                 view = panel(i, m, engine.d.qpos, face)
                 if not (view["visible"] >= 0.70 and abs(view["facing_deg"]) < 45.0):
                     raise ValueError(f"Carton {i:02d}: label not facing head before squaring: {view}")
+            if servo:
+                yaw = labels.panels.YAW[face]
+                goal = (labels.center_y(i,pose[0],yaw,face),yaw)
+                if servo.finish_if_stable(goal):
+                    cmd = engine.cmd
+                    break
             if face == "-X":
                 addition, local = turns.square_near(m,i,pose)
             elif face == "-Y":
@@ -494,7 +510,7 @@ def generate(m, i, s, face="+Y", *, guard=None):
         elif face == "-Y":
             addition = return_turn.clockwise(m,i,pose,stage)
         elif face == "-X":
-            addition = turns.nearing(m, i, pose)
+            addition = turns.nearing(m, i, pose, adaptive=feedback)
         elif stage not in ("push_i","corner_i"):
             addition = turns.extend(m, i, pose, stage)
         elif i == 9 and stage == "push_i":
@@ -511,8 +527,24 @@ def generate(m, i, s, face="+Y", *, guard=None):
         else:
             p, _ = second(m, *pose, **second_plan(i))
             addition = command(m, p)
-        cmd = np.concatenate((cmd, addition))
-        engine.cmd = cmd
+        if servo:
+            if stage == "square_i":
+                goal = (labels.center_y(i,pose[0]-.025,yaw+.15,face),yaw)
+                ev.update(servo.drive(addition,stage,1,goal=goal,back=local["return_start_i"]))
+                x,_,a = servo.observe()
+                target = labels.center_y(i,x,a,face)
+                servo.recover((target,yaw),m.geom('carton_collision').size[int(yaw%180==0)])
+            elif stage=="corner_i" and i in (2,6):
+                for name, hand, part in zip(("corner_i","relay_i","repush_i"),(0,1,0),
+                        np.split(addition,[local["relay_i"], local["repush_i"]]),strict=True):
+                    ev[name] = engine.i
+                    servo.drive(part,name,hand)
+            else:
+                servo.drive(addition,stage,int(stage=="relay_i"))
+            cmd = engine.cmd
+        else:
+            cmd = np.concatenate((cmd, addition))
+            engine.cmd = cmd
     valves = np.zeros((len(cmd), 2), bool)
     valves[ev["on_i"] : ev["off_i"], 1] = True
     return cmd, valves, ev, poses
@@ -564,12 +596,17 @@ def audit(m, i, s, a, e, ev, poses, seed, face="+Y"):
     rebound = 1000 * (residual - np.minimum.accumulate(residual)).max()
     angle = a["yaw"]
     speed = abs(a["qvel"][:, AJ]).max()
-    approach = check_approach(m, q, ev["square_i"], enforce=False)
+    approach = (check_approach(m, q, ev["square_i"], enforce=False)
+                if ev.get("termination") != "already_stable" else dict(passed=True, skipped=True))
+    if "recovery_i" in ev:
+        hand = "LR"[ev["strokes"][-1]["hand"]]
+        approach["recovery"] = check_approach(m,q,ev["recovery_i"],enforce=False,hand=hand)
+        approach["passed"] &= approach["recovery"]["passed"]
     relay = check_approach(m, q, ev["relay_i"], enforce=False) if "relay_i" in ev else None
     from .turns import stages as contacts
     path = contacts(ev)
     stages = [(name, after, hand) for (name, hand), after in zip(
-        path, [k for k,_ in path[1:]] + ["return_i"], strict=True)]
+        path, [k for k,_ in path[1:]] + (["return_i"] if path else []), strict=True)]
     checks = {
         "home": abs(q[0, AJ] - scene.HOME).max() < 1e-6 and abs(q[-1, AJ] - scene.HOME).max() < 1e-5,
         "finite": all(np.isfinite(a[k]).all() for k in ("qpos", "qvel", "ctrl", "time")),
@@ -598,6 +635,9 @@ def audit(m, i, s, a, e, ev, poses, seed, face="+Y"):
         "joint_limits": margin > 0 and speed < 3.1416,
         "approach": approach["passed"] and (relay is None or relay["passed"]),
     }
+    if 'feedback' in ev:
+        from turn_box.feedback import validate
+        checks["feedback"] = validate(ev, a["touch"])
     checks = {k: bool(v) for k, v in checks.items()}
     active = np.flatnonzero(n)
     return {

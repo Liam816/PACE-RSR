@@ -33,6 +33,13 @@ def corrections(ev):
         yield 1,ev['relay_i'],ev['repush_i']
     if 'recorner_i' in ev:
         yield 0,ev['repush_i'],ev['recorner_i']
+    # A wrist trim can deliberately move the contact tangentially. Only
+    # credit the commanded adjustment windows; actual touch and zero vacuum
+    # are still required below. Uncommanded outward drift remains bounded.
+    trace = ev.get('feedback', [])
+    for a,b in zip(trace,trace[1:]):
+        if a['mode']=='trim' and a.get('wrist_deg') and b['tick']>a['tick']:
+            yield 'LR'.index(a['hand']),a['tick'],b['tick']
 
 
 def correction(a, ev):
@@ -61,8 +68,13 @@ class SingleLabel(TurnBox):
         return 270. if self.setup.label[1]=='X' else 180.
 
     def approach(self, episode):
-        return {key: check_approach(episode.model,episode.data['qpos'],episode.events[key])
-                for key in ('relay_i','square_i') if key in episode.events}
+        ev = episode.events
+        checks = {key: check_approach(episode.model,episode.data['qpos'],ev[key])
+                  for key in ('relay_i','square_i') if key in ev}
+        if 'recovery_i' in ev:
+            checks['recovery_i'] = check_approach(episode.model,episode.data['qpos'],
+                ev['recovery_i'],hand='LR'[ev['strokes'][-1]['hand']])
+        return checks
 
     def travel(self, a, e):
         residual, controlled = correction(a, e)
@@ -96,6 +108,10 @@ class SingleLabel(TurnBox):
         if self.setup.opposite:
             stages.extend([("relay_i",1),("repush_i",0),("recorner_i",0)])
         stages.extend([("square_i",1),("return_i",None)])
+        if 'feedback' in ev:
+            from .feedback import validate
+            require(validate(ev, a["touch"]), "invalid feedback history")
+            stages=[(s['stage'],s['hand']) for s in ev['strokes']]+[('return_i',None)]
         for (begin,hand),(end,_) in zip(stages,stages[1:]):
             require(ev[begin]<ev[end],"invalid handover")
             touch=a["touch"][ev[begin]:ev[end]]

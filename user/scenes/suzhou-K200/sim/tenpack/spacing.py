@@ -46,7 +46,10 @@ def deduplicate(root, seed):
                     candidate = stage / f"{k:02d}"
                     if candidate.exists():
                         candidate.rename(excluded / f"{k:02d}-try{row['attempt']}")
-                    if not collect.collect((stage, k, seed, 48)):
+                    passed = collect.collect((stage, k, seed, 48))
+                    for failure in stage.glob("rejected-*"):
+                        failure.rename(root / failure.name)
+                    if not passed:
                         raise RuntimeError(f"Exhausted alternate starts for {k}")
                     row = report.load(candidate / "summary.json")
                     location = xy(row)

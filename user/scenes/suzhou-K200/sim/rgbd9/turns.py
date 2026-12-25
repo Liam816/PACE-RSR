@@ -37,13 +37,23 @@ FACES = ('+X','+Y','-X','+Y','-X','+Y','-Y','-X','+Y')
 
 def stages(ev):
     """Ordered (stage, arm) pairs, shared by contact checks and reporting."""
+    if 'strokes' in ev:
+        return [(row['stage'], row['hand']) for row in ev['strokes']]
     order = [('push_i',0), ('corner_i',0), ('relay_i',1), ('repush_i',0),
              ('recorner_i',0), ('square_i',1)]
     return [(name,hand) for name,hand in order if name in ev]
 
 
-def nearing(m,i,pose):
+def nearing(m,i,pose,*,adaptive=False):
     x,y,a = pose
+    if adaptive:
+        # Leave a short run-up for a final correction. Scale with the
+        # remaining rotation rather than sending every carton far right.
+        end = .482 - np.clip(.054+.004*abs(a),.063,.112)
+        if i in (2,6,9):
+            return align(m,x,y,a,cx=1.264,start_x=1.260,z=.133,dip=24.,
+                         end=end,angle=-90.,trim=-93.)
+        return align(m,x,y,a,cx=1.252,start_x=1.245,z=.189,end=end,angle=-91.,trim=-94.)
     if i in (2, 6, 9):
         # Leave room on the deck for the long diagonal and keep the left
         # cup array below the top edge on the shallower cartons.

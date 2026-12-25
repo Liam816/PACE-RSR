@@ -14,7 +14,7 @@ class ApproachGuard:
     Use fresh kinematics on an isolated state. Immediately after mj_step the
     simulation geometry may still correspond to the previous physics tick.
     """
-    def __init__(self, model, start_i):
+    def __init__(self, model, start_i, hand="R"):
         self.model = model
         self.data = mj.MjData(model)
         dt = float(model.opt.timestep)
@@ -22,12 +22,12 @@ class ApproachGuard:
         self.level = self.start + round(3./dt)
         self.end = self.start + round(4./dt)
         self.box = model.geom('carton_collision').id
-        self.pad = model.site('pad_R').id
+        self.pad = model.site('pad_'+hand).id
         groups = dict(cups=[f'cup_R_{j:02d}' for j in range(14)],
                       tool=['shell_R_mount','shell_R_rail','shell_R_elbow','spacer_R'],
                       links=[f'hull_Link{j}_R' for j in range(1,8)])
         self.names = tuple(groups)
-        self.ids = [(model.geom(g).id,j) for j,name in enumerate(groups) for g in groups[name]]
+        self.ids = [(model.geom(g.replace('_R','_'+hand)).id,j) for j,name in enumerate(groups) for g in groups[name]]
         self.dist = [[10.]*3 for _ in range(2)]
         self.ticks = [[self.start]*3 for _ in range(2)]
         self.low = float('inf')
@@ -70,9 +70,9 @@ class ApproachGuard:
                     max_upward_reversal_mm=1000*self.lift)
 
 
-def check_approach(m, qpos, start_i, *, enforce=True):
+def check_approach(m, qpos, start_i, *, enforce=True, hand="R"):
     """Audit the executed sweep, descent and level insertion from the archive."""
-    guard = ApproachGuard(m,start_i)
+    guard = ApproachGuard(m,start_i,hand)
     q = np.asarray(qpos)
     if q.ndim != 2 or q.shape[1] != m.nq or guard.start < 0 or guard.end >= len(q):
         raise ValueError('Missing poses for four-second right-hand approach')

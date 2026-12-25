@@ -35,6 +35,9 @@ def stroke(m, i, x, y, a, *, z, offset, dx, finish, angle, early, trim, head,
         lead = .003 * ((1. - u)**5 if u >= 0. else 1. - 5.*u)
         px = x + dx*u + .004*np.sin(np.pi*u) + lead - pullback*u**5
         center = np.array([px, y + (center_y + extra - y)*u])
+        if u < 0:
+            # Preserve approach clearance even on short corrective strokes.
+            center[1] -= max(0.,.056-(center_y+extra-y)*head)*smooth(-u/head)
         point = center + panel + (.006 - gap)*normal
         return goal(*point, yaw, height=TABLE + z, dip=dip, invert=True)
 

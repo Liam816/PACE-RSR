@@ -1,5 +1,8 @@
 """Checks on candidate variation, sampling geometry and duplicate rejection."""
 
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 import numpy as np
@@ -26,6 +29,16 @@ class TestTenpack(unittest.TestCase):
                 labels.add(face)
             self.assertEqual(len(starts), 20)
             self.assertGreaterEqual(len(labels), 2)
+
+    def test_failed_audit_withdraws_provisional_success(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            summary = folder / "summary.json"
+            summary.write_text(json.dumps(dict(success=True, slot=3)))
+            collect.reject(folder, ["head label"])
+            self.assertFalse(summary.exists())
+            self.assertEqual(json.loads((folder / "rejected.json").read_text()),
+                             dict(success=False, slot=3, failures=["head label"]))
 
     def test_reference_side_is_flip_invariant(self):
         for tilt in (-30.0, -3.0, 0.0, 3.0, 30.0):

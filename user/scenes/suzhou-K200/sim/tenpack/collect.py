@@ -286,7 +286,7 @@ def archive(path, arrays):
                 np.lib.format.write_array(f, np.asanyarray(values), allow_pickle=False)
 
 
-def run(folder, i, s, face, log):
+def run(folder, i, s, face, log, *, feedback=True):
     info = infeed.describe(i, s.x, s.y, s.phi)
     log.update(info)
     if not 167.99 <= s.flip <= 172.01:
@@ -297,7 +297,23 @@ def run(folder, i, s, face, log):
     log["physics_seed"] = key
     m = full.model(i, s, folder / "scene.xml", face, physics_seed=key)
     log.update(dynamics.metadata(m))
-    cmd, valves, ev, poses = full.generate(m, i, s, face, guard=make_guard(m))
+    journal = {}
+    try:
+        cmd, valves, ev, poses = full.generate(m, i, s, face, guard=make_guard(m),
+                                              feedback=feedback, journal=journal)
+    except (ValueError, RuntimeError, AssertionError, IndexError):
+        if journal and feedback:
+            stopped = journal['engine']
+            save(folder / "stopped.json", dict(success=False,tick=stopped.i,
+                                               events=journal['events']))
+            valves = np.zeros((stopped.i,2),bool)
+            events = journal['events']
+            valves[events['on_i']:events['off_i'],1] = True
+            archive(folder / "partial.npz",dict(ctrl=stopped.cmd[:stopped.i],valves=valves,
+                    last_qpos=stopped.d.qpos, last_qvel=stopped.d.qvel))
+        raise
+    if ev.get("feedback"):
+        save(folder / "feedback.json", ev["feedback"])
     a, e = integrate(m, assets.half(i), cmd, valves)
     row = full.audit(m, i, s, a, e, ev, poses, log["seed"], face)
     mech = full.mechanical_checks(m, a, ev)
@@ -308,6 +324,9 @@ def run(folder, i, s, face, log):
         unexpected=row["unexpected"],
     )
     if not row["success"] or not mech["passed"]:
+        save(folder / "rejected.json", dict(row,success=False,mechanical=mech))
+        del a["unexpected"]
+        archive(folder / "trajectory.npz", a)
         return [k for k, v in row["checks"].items() if not v] + mech["failures"]
     del a["unexpected"]
     archive(folder / "trajectory.npz", a)
@@ -328,6 +347,15 @@ def run(folder, i, s, face, log):
     if not visual["passed"]:
         return ["head label"]
     return []
+
+
+def reject(folder, failures):
+    """A failed sequence or optical audit invalidates the provisional summary."""
+    summary = folder / "summary.json"
+    if summary.exists():
+        row = json.loads(summary.read_text())
+        save(summary, dict(row, success=False, failures=failures))
+        summary.replace(folder / "rejected.json")
 
 
 def collect(task):
@@ -368,6 +396,12 @@ def collect(task):
             print(
                 slot, attempt, log["seconds"], str(failures)[:140] if failures else "OK", flush=True
             )
+            if failures and ((Path(tmp)/"partial.npz").exists() or
+                             (Path(tmp)/"trajectory.npz").exists()):
+                reject(Path(tmp), failures)
+                save(Path(tmp)/"status.json",dict(log, success=False))
+                # Keep the depth of the compiled MJCF assetdir unchanged.
+                Path(tmp).rename(root / f"rejected-{slot:02d}-{attempt}")
             if not failures:
                 Path(tmp).rename(dest)
                 return True

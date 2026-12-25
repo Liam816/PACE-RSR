@@ -16,7 +16,7 @@ from photo.engine import sha
 from turn_box import dynamics
 from photo import sensors
 from rollout.review import check_stream
-from . import kvdb
+from . import kvdb, feedback
 from .batch import save
 from .setup_audit import series
 from .setups import Setup, check_layout
@@ -107,6 +107,11 @@ def checked_columns(folder, row, paths, *, return_start_i=None):
         for key in ('ctrl','valves'):
             np.testing.assert_array_equal(source[key][ticks],obs[key])
         cols = kvdb.telemetry(model,source,ticks,states)
+        if 'feedback' in row.get('events', {}):
+            events = row['events']
+            if not feedback.validate(events, a['touch']):
+                raise ValueError(f'Invalid feedback history in {folder}')
+            cols.update(feedback.columns(events['feedback'],ticks,return_start_i))
     for path in paths.values():
         check_stream(path,(640,480),len(ticks))
     return cols, hashes['trajectory.npz']
@@ -218,6 +223,9 @@ def publish(root, target, rows, *, task, simulation, inspect, render_missing=Tru
                                     visual_alignment=sensors.alignment()))
         meta['validation'].update(observed_max_joint_error_deg=errors,joint_warnings=warnings,
                                   passed=True,full_video_decode=True,video_payloads_verified=True)
+        if any(r.get('events',{}).get('feedback') for r in rows):
+            meta['simulation']['feedback_phases'] = dict(enumerate(feedback.PHASES))
+            meta['simulation']['feedback_hand'] = {'0':'idle','1':'left','2':'right'}
         save(dataset/'conversion_meta.json',meta)
         dataset.rename(target)
     print('Exported',len(rows),'episodes',meta['converted_frame_count'],'frames to',target)

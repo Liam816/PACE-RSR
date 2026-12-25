@@ -62,7 +62,7 @@ def firstpush(m, x, y, a, style=.5, *, state=None):
     return _release(p, round(6.+duration,3), target, ready)
 
 
-def secondpush(m, x, y, a, style=.5):
+def secondpush(m, x, y, a, style=.5, *, reach=0.):
     """Slide towards the exposed vertical corner before right-arm takeover."""
     p, ready = _left(m)
     duration = round(3.75+.45*style,3)
@@ -74,6 +74,8 @@ def secondpush(m, x, y, a, style=.5):
         corner = np.array([c*arms.B-s*arms.A,s*arms.B+c*arms.A])
         yaw = -91.-13.*u
         center = np.array([x-.078+dx*u+.012*np.sin(np.pi*u),y+(.165-y)*u])
+        # Leave reach for the raised corner of the longer, eccentric loads.
+        center[0] -= reach*(1-smooth(u/.62))
         xy = center+corner+(.012-gap)*_normal(yaw)
         return goal(*xy,yaw,hand='L',height=Z+.070,dip=26,invert=True)
 

@@ -77,7 +77,7 @@ def audit(i, folder):
         row.update(label_at_start=before, label_before_square=turned)
         strokes = {}
         stages = [(name[:-2], hand, ev[name]) for name, hand in order]
-        for (name, hand, j), k in zip(stages, [s[2] for s in stages[1:]]+[back], strict=True):
+        for (name, hand, j), k in zip(stages, [s[2] for s in stages[1:]]+([back] if stages else []), strict=True):
             if k <= j:
                 raise ValueError(f'Unexpected contact order for {folder}')
             strokes[name] = dict(touch_ms=int(touch[j:k,hand].sum()),
@@ -95,7 +95,8 @@ def audit(i, folder):
                           s['touch_ms'] and not s['other_ms'] for s in strokes.values()),
                       no_simultaneous_contact=not touch.all(axis=1).any(),
                       unpowered=not valves[off:].any() and not sealed[left:].any(),
-                      square=abs(yaw_error)<.5 and abs(strokes['square']['dy_mm'])>10,
+                      square=abs(yaw_error)<.5 and
+                      abs(end[1]-labels.center_y(i,end[0],end[2],face))<.004,
                       clear_return=not sealed[back:].any() and not touch[back:].any())
         row.update(infeed.describe(i, *start))
         row.update(start_xy_yaw=start.tolist(), end_xy_yaw=end.tolist(), initial_surface=initial,

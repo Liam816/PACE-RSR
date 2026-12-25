@@ -77,7 +77,7 @@ def phase(view, n):
         return '定格'
     tick = n * 1000 // FPS
     for key, title in (('return_i','双臂到位'), ('return_start_i','双臂回位'),
-                       ('lock_i','面单复核'), ('square_i','右手拨正居中'),
+                       ('lock_i','面单复核'), ('recovery_i','偏差修正'), ('square_i','观察与居中'),
                        ('recorner_i','左手继续转箱'),
                        ('repush_i','左手继续转箱'), ('relay_i','右手接力'),
                        ('corner_i','左手继续转箱'), ('push_i','左手调整箱位' if view.face=='-X' else '左手转箱'),

@@ -14,7 +14,7 @@ from .assets import IDS, meta
 FULL = D / 'results/rgbd9-band'
 SHORT = D / 'results/rgbd9'
 TASK = ('Pull the carton with right-arm suction. Present its designated shipping label '
-        'to the head camera, square and center the carton with the right arm '
+        'to the head camera, observe and correct the position and angle as needed '
         'and return both arms home.')
 PICK_ONLY = ('Start with the wrist already rotated. Use right-arm suction to drag '
              'and turn the carton, release it, and retract to the ready pose.')

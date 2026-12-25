@@ -196,7 +196,7 @@ class Policy:
         self.transitions.append(dict(step=e.i,pose=pose(e.d)))
 
     def append(self,fn,style):
-        x,y,a=pose(self.engine.d)
+        x,y,a = self.servo.observe() if self.servo else pose(self.engine.d)
         # Keep local panel signs in the model and in the optical detector.
         # Only IK uses the equivalent half-turn of the rectangular footprint.
         if self.setup.flip:
@@ -205,17 +205,34 @@ class Policy:
         if hasattr(p,"candidates"):
             self.transitions[-1]["planning"]=p.candidates
         start=self.engine.i
+        if self.servo:
+            ev=self.events
+            stage=next(k for k in ('square_i','recorner_i','repush_i','relay_i','corner_i','push_i')
+                       if ev.get(k)==start)
+            ref=command(self.m,p)
+            if stage=='square_i':
+                yaw={'+X':180.,'-X':0.,'+Y':90.,'-Y':-90.}[self.setup.label]
+                target=(.482 if self.setup.label=='-Y' else .477,yaw)
+                ev.update(self.servo.drive(ref,stage,1,goal=target,back=round(back/DT)))
+                self.servo.recover(target,self.engine.half[int(yaw%180==0)])
+            else:
+                self.servo.drive(ref,stage,int(stage=='relay_i'))
+            self.cmd=self.engine.cmd
+            return ev.get('return_start_i'),ev.get('return_i')
         self.cmd=np.vstack([self.cmd,command(self.m,p)])
         self.engine.cmd=self.cmd
         return start+round(back/DT),start+round(p.knots[-1][0]/DT)
 
     def finish(self):
+        from .feedback import Servo
         from .firstpush import firstpush
         from .square import square
         from .vision import FRAME_STEPS
         e=self.engine
         ev=self.events
         try:
+            self.servo = (Servo(e,ev,lambda engine,_: self.guard.check(engine.d.qpos,engine.i))
+                          if e.packing is not None else None)
             self.guard.check(e.d.qpos,0)
             self.run_to(len(self.cmd))
             if self.setup.label[1]=='X':
@@ -237,7 +254,22 @@ class Policy:
                 self.append(closing.firstpush,self.s.first)
                 self.run_to(len(self.cmd))
                 ev['recorner_i' if self.setup.opposite else 'corner_i']=e.i
-                self.append(closing.secondpush,self.s.second)
+                if self.servo:
+                    # Choose the smallest reachable inboard contact shift
+                    # before committing a single joint command.
+                    x,y,a = self.servo.observe()
+                    if self.setup.flip:
+                        a=(a-180.+90.)%360.-90.
+                    for reach in (0.,.012,.024,.036):
+                        try:
+                            closing.secondpush(self.m,x,y,a,self.s.second,reach=reach)
+                            break
+                        except ValueError:
+                            if reach == .036:
+                                raise
+                    self.append(partial(closing.secondpush,reach=reach),self.s.second)
+                else:
+                    self.append(closing.secondpush,self.s.second)
                 self.run_to(len(self.cmd))
             ev['square_i']=e.i
             # The chamfered shell projects asymmetrically after a half turn.
@@ -245,6 +277,16 @@ class Policy:
             center_y=.482 if self.setup.label=='-Y' else .477
             if self.setup.label=='-Y':
                 square=partial(square,center_y=center_y)
+            if self.servo:
+                self.append(square,self.s.square)
+                for tick, q in self.servo.confirmation:
+                    seen = self.detect.update(tick,q)
+                pixel = parcel.bounds(self.detect.view,self.setup.label).mean(0)[0]
+                if not seen or abs(pixel-319.5)>=2. or abs(q[-6]-center_y)>=.002:
+                    raise ValueError('target not seen and centred before return')
+                valves=np.zeros((len(self.cmd),2),bool)
+                valves[ev['on_i']:ev['off_i'],1]=True
+                return self.cmd,valves
             ev['return_start_i'],ev['return_i']=self.append(partial(square,state=e.d),self.s.square)
             ev['center_i']=ev['return_start_i']-1200
             # Confirm the single target while squaring the carton. Only an
@@ -266,6 +308,8 @@ class Policy:
             self.run_to(len(self.cmd)-1)
         except ValueError as exc:
             self.failure=str(exc)
+            if self.servo and e.i>=len(self.cmd):
+                self.cmd=e.cmd[:e.i].copy()
             # The archive contains the state before each command. Keep the
             # last integrated state too if a failure occurs between strokes.
             if e.i==len(self.cmd):
