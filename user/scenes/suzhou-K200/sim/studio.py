@@ -1,7 +1,7 @@
 """K200 visual groups, surface finishes and workshop environment."""
 from pathlib import Path
 
-from foundation.rendering.studio import Studio as BaseStudio, Vec, float32, ptr
+from foundation.rendering.studio import Studio as BaseStudio, float32
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / 'assets'
@@ -36,9 +36,9 @@ def _finish(name, emissive):
 
 
 class Studio(BaseStudio):
-    def __init__(self, m, environment_blur=9., *, wrist=False, library_dir=None):
+    def __init__(self, m, environment_blur=9., *, wrist=False, library_dir=None, backend=None, device=None):
         environment = ASSETS / 'empty_workshop_2k.hdr'
         super().__init__(m, library_dir=library_dir or HERE / 'work',
                          environment=environment if environment.exists() else None,
                          environment_blur=environment_blur, wrist=wrist, finish=_finish,
-                         groups=(0, 1))
+                         groups=(0, 1), backend=backend, device=device)

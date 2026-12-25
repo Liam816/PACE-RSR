@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 
 from photo.engine import sha
+from foundation.video import encoder_args
 from photo import sensors
 from rollout.review import FF, FPS, check_stream
 from .batch import OUT, save
@@ -37,8 +38,8 @@ def render(folder,*,preview=None):
     tmp=folder/(prefix+'head.tmp.mp4')
     args=[str(FF/'ffmpeg'),'-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
           '-s','640x480','-framerate',str(FPS),'-i','-','-vf',
-          'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264',
-          '-crf','12','-threads','3','-g','60','-preset','fast','-colorspace','bt709',
+          'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+          *encoder_args(FF/'ffmpeg', crf=12, threads=3),'-g','60','-colorspace','bt709',
           '-color_range','tv','-color_primaries','bt709','-color_trc','bt709',
           '-movflags','+faststart','-movie_timescale','90000',str(tmp)]
     start=monotonic()
@@ -50,7 +51,7 @@ def render(folder,*,preview=None):
                 print(f'{folder.name} {i+1}/{n}  {monotonic()-start:.1f} s',flush=True)
         enc.stdin.close()
         if enc.wait():
-            raise RuntimeError('Could not encode the sensor video')
+            raise subprocess.CalledProcessError(enc.returncode, enc.args)
     check_stream(tmp,(640,480),n)
     tmp.replace(folder/(prefix+'head.mp4'))
     if preview is not None:

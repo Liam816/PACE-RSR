@@ -1,5 +1,5 @@
 """Fixed-view optical pass, read-only with respect to solver state."""
-import ctypes as C
+from foundation.runtime import native_library
 import hashlib, json
 from pathlib import Path
 import cv2
@@ -9,7 +9,7 @@ from capture23.model import XML
 from capture23.solve import OUT as V1
 from capture23.registration import N, sensor, MODELS
 from onboard import lens
-from studio import Studio, ptr, float32, Vec
+from studio import Studio, float32
 
 SIM = Path(__file__).resolve().parents[1]
 WORK = SIM/'work/photo'
@@ -27,13 +27,12 @@ def validate():
 
 class Head:
     sensor_name = 'head'
-    def __init__(self, qpos=None, *, xml=XML):
+    def __init__(self, qpos=None, *, xml=XML, backend=None):
         self.m=m=xml if isinstance(xml, mj.MjModel) else mj.MjModel.from_xml_path(str(xml))
         self.d=mj.MjData(m)
-        self.studio=Studio(m,environment_blur=2.)
-        self.fn=C.CDLL(str(WORK/'head.dylib'))
-        self.fn.rangePass.argtypes=[Vec]*6
-        self.fn.rangePass.restype=None
+        self.studio=Studio(m,environment_blur=2.,backend=backend)
+        # Native CPU passes are scene extensions. GPU modules contain their own programs.
+        self.bind_pass("depth",WORK,"head","rangePass",5)
         if qpos is None:
             with np.load(V1/'capture.npz') as a:
                 self.q=a['qpos']
@@ -50,6 +49,14 @@ class Head:
         self.eye=float32(p)
         self.direction=float32(lens(MODELS[self.sensor_name],1).reshape(*VOLUME,3) @ r.T)
         self.axes=r
+    def bind_pass(self, role, folder, library, symbol, arity):
+        bind = getattr(self.studio.session, 'bind_pass', None)
+        if bind:
+            bind(role, native_library(folder, library), symbol, arity)
+
+    def close(self):
+        self.studio.close()
+
     def pose(self,i):
         m,d,s=self.m,self.d,self.studio
         d.qpos[:]=self.q[i]
@@ -70,5 +77,5 @@ class Head:
         s=self.studio
         dist=np.empty(VOLUME,'f')
         idx=np.empty(VOLUME,'i')
-        self.fn.rangePass(s.scene,ptr(s.poses),ptr(self.eye),ptr(self.direction),ptr(dist),ptr(idx))
+        s.session.depth(s.poses, self.eye, self.direction, dist, idx)
         return dist,idx

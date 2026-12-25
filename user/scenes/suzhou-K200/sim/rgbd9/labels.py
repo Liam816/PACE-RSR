@@ -265,7 +265,7 @@ def _state_frames(folder, q, lock):
     from .render import ScanCamera
     # Include neighbours for motion blur, throughout the exposure history.
     ticks = np.r_[np.arange(lock % 40, len(q)-121, 40), np.arange(len(q)-121, len(q), 40)]
-    cam = ScanCamera(q[ticks], folder/'scene.xml')
+    cam = ScanCamera(q[ticks], folder/'scene.xml', backend='embree')
     for k in (int(np.searchsorted(ticks, lock)), len(ticks)-1):
         for frame in range(k-2, k+1):
             rgb, _ = cam.image(frame)

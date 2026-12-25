@@ -4,6 +4,7 @@ from time import monotonic
 
 import cv2
 import numpy as np
+from foundation.video import encoder_args
 from photo import sensors
 from .review import OUT, FF, FPS, check_stream
 
@@ -19,8 +20,8 @@ def render():
     tmp=OUT/'head.tmp.mp4'
     args=[str(FF/'ffmpeg'),'-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
           '-s','640x480','-framerate',str(FPS),'-i','-','-vf',
-          'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264',
-          '-crf','12','-threads','3','-g','60','-preset','fast','-colorspace','bt709',
+          'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+          *encoder_args(FF/'ffmpeg', crf=12, threads=3),'-g','60','-colorspace','bt709',
           '-color_range','tv','-color_primaries','bt709','-color_trc','bt709',
           '-movflags','+faststart','-movie_timescale','90000',str(tmp)]
     start=monotonic()
@@ -32,7 +33,7 @@ def render():
                 print(f'Head {i+1}/{len(q)}  {monotonic()-start:.1f} s',flush=True)
         enc.stdin.close()
         if enc.wait():
-            raise RuntimeError('Could not encode the sensor video')
+            raise subprocess.CalledProcessError(enc.returncode, enc.args)
     check_stream(tmp,(640,480),len(q))
     tmp.replace(OUT/'head.mp4')
 

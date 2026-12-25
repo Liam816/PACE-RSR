@@ -4,7 +4,10 @@ import subprocess
 import time
 import cv2
 import numpy as np
-from photo.engine import Head, validate, WORK, OUT, SIM, VOLUME, Vec, ptr, float32, lens, MODELS, N
+from foundation.rendering.api import SurfacePass
+from foundation.runtime import ffmpeg_dir
+from foundation.video import encoder_args
+from photo.engine import Head, validate, WORK, OUT, SIM, VOLUME, float32, lens, MODELS, N
 from photo.hose import Hose
 from photo.shutter import Shutter
 from photo.seams import Seams
@@ -22,11 +25,13 @@ class Camera(Head):
         super().__init__(qpos, **head_args)
         self.gain=gain if gain is not None else exposure
 
-        self.fn.photoPass.argtypes=[Vec]*12
-        self.fn.photoPass.restype=None
+        self.bind_pass("shade",WORK,"head","photoPass",11)
         self.grid=float32(lens(MODELS[self.sensor_name],4)@self.axes.T)
         self.materials=np.int32([finish(self.m.geom(k).name) for k in self.studio.ids]+[7])
         self.plate,self.table=cell() if cell else self.background()
+        # Immutable calibration buffers may stay resident for the camera lifetime.
+        for array in (self.direction, self.grid, self.table, self.plate):
+            array.flags.writeable = False
         self.hose=Hose(self.m) if self.sensor_name=='head' else None
         self.seams=Seams(self)
         self.shutter=Shutter(self, **self.shutter_options())
@@ -39,14 +44,14 @@ class Camera(Head):
         return {}
     def trace(self,inputs):
         """Trace this scene's moving surfaces into the compositing buffers."""
-        self.fn.photoPass(self.studio.scene,*map(ptr,inputs))
+        self.studio.session.shade(inputs)
     def image(self,i):
         dist,idx=self.depth(i)
         b=self.d.body('carton')
         box=float32(np.vstack([b.xpos,b.xmat.reshape(3,3).T]))
         mask=(idx>=0).astype('B')
         active=cv2.dilate(mask,self.kernel)
-        inputs=(self.eye,self.direction,self.grid,active,self.materials,box,self.table,
+        inputs=SurfacePass(self.eye,self.direction,self.grid,active,self.materials,box,self.table,
                 self.plate,self.fg,self.delta,self.shade)
         self.trace(inputs)
         # Filter the differential term alone, preserving brush marks on the steel.
@@ -88,13 +93,13 @@ def render():
             print(i,round(time.monotonic()-start,3))
         return
     OUT.mkdir(parents=True,exist_ok=True)
-    ff=SIM.parent/'.runtime/ffmpeg/bin/ffmpeg'
+    ff=ffmpeg_dir(SIM.parent)/'ffmpeg'
     temp=OUT/'head.tmp.mp4'
     maskfile=WORK/'dynamic.tmp.npy'
     masks=np.lib.format.open_memmap(maskfile,mode='w+',dtype=np.uint8,shape=(N,480,80))
     cmd=[str(ff),'-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','640x480','-r','30','-i','-',
-         '-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-crf','13',
-         '-threads','3','-preset','fast','-colorspace','bt709','-color_trc','bt709','-color_primaries',
+         '-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+         *encoder_args(ff, crf=13, threads=3),'-colorspace','bt709','-color_trc','bt709','-color_primaries',
          'bt709','-movflags','+faststart',str(temp)]
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as enc:
         for i in range(N):
@@ -105,7 +110,7 @@ def render():
                 print(f'{i+1}/{N} • {time.monotonic()-start:.1f} s',flush=True)
         enc.stdin.close()
         if enc.wait():
-            raise RuntimeError('Head encoder exited with an error')
+            raise subprocess.CalledProcessError(enc.returncode, enc.args)
     masks.flush()
     del masks
     maskfile.replace(WORK/'dynamic.npy')

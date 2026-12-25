@@ -1,4 +1,4 @@
-"""CPU rendering of MuJoCo geometry with Embree."""
+"""Backend-neutral rendering of MuJoCo geometry with lazy native dependencies."""
 
 from typing import TYPE_CHECKING
 

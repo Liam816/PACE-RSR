@@ -5,6 +5,9 @@ import json
 import mujoco as mj
 import numpy as np
 
+from foundation.rendering.registry import selected
+from foundation.runtime import native_library
+from foundation.video import encoder_signature
 from .engine import SIM, MODELS, sha
 
 CAMERAS = {'top': 'head', 'fisheye_1': 'front_fisheye'}
@@ -26,7 +29,24 @@ def _digest(path, mtime, size):
     return sha(path)
 
 
-def signature(key, scan=False):
+def _implementation(scan):
+    # A GPU ordinal is ephemeral. What matters for reuse is the exact renderer.
+    backend = selected()
+    work = SIM/'work'
+    if backend == 'optix':
+        binaries = [work/'psr_optix.so', work/'psr_optix.ptx']
+    elif backend == 'embree':
+        binaries = [native_library(work, 'camera'), native_library(work/'photo', 'head')]
+        if scan:
+            binaries.append(native_library(work/'rgbd9', 'sensor'))
+    else:
+        raise ValueError(f'No calibrated camera implementation for {backend}')
+    return dict(backend=backend, sha256={
+        p.name: _digest(p, p.stat().st_mtime_ns, p.stat().st_size) for p in binaries
+    })
+
+
+def signature(key, scan=False, *, encoder_threads=None):
     name = CAMERAS[key]
     paths = [SIM/'capture23/extrinsics.json',
              SIM.parent/f'data/dec23/videos/observation.images.{"head" if name=="head" else key}/chunk-000/file-000.mp4']
@@ -35,7 +55,10 @@ def signature(key, scan=False):
     elif scan:
         from rgbd9.align import PROFILE
         paths.append(PROFILE)
-    return dict(profile=alignment(), version=2, camera=name, renderer=_SUPPORTED[name],
+    if encoder_threads is None:
+        encoder_threads = 1 if key == 'fisheye_1' else (2 if scan else 3)
+    return dict(profile=alignment(), version=3, camera=name, renderer=_SUPPORTED[name],
+                implementation=_implementation(scan), encoding=encoder_signature(threads=encoder_threads),
                 scan=scan, calibration=MODELS[name],
                 assets={p.name: _digest(p, p.stat().st_mtime_ns, p.stat().st_size) for p in paths})
 

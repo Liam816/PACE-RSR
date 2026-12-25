@@ -14,7 +14,10 @@ import tempfile
 import mujoco as mj
 import numpy as np
 
+from foundation import datasets
 from build import AJ, D, DT, SOURCE
+from foundation.runtime import ffmpeg_dir
+from foundation.video import encoder_args
 from photo import sensors
 from .scene import MODELS
 
@@ -43,13 +46,7 @@ def label_python():
 
 
 def sample_steps(time):
-    # Use the last completed physics step, including at exact multiples of 1/30 s.
-    if len(time) < 2 or time[0] != 0 or not np.allclose(np.diff(time), DT, rtol=0, atol=1e-10):
-        raise ValueError("Invalid rollout time base")
-    count = round(time[-1] * FPS)
-    if count < 1:
-        raise ValueError("Empty video")
-    return np.arange(count, dtype=np.int64) * round(1 / DT) // FPS
+    return datasets.sample_steps(time, physics_hz=round(1 / DT), fps=FPS)
 
 
 def tcp(model, joints):
@@ -113,12 +110,13 @@ def telemetry(model, source, ticks, qpos):
 
 def render(model, qpos, work):
     cameras = {k:sensors.camera(k, qpos, model, scan=sensors.is_scan(model)) for k in CAMERAS}
+    ff = ffmpeg_dir(D.parent) / "ffmpeg"
     with ExitStack() as stack:
         writers = {}
         for key in CAMERAS:
-            cmd = ["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                   "-s", "640x480", "-r", str(FPS), "-i", "-", "-an", "-c:v", "libx264",
-                   "-pix_fmt", "yuv420p", "-threads", "1", "-crf", "18", "-preset", "veryfast",
+            cmd = [str(ff), "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                   "-s", "640x480", "-r", str(FPS), "-i", "-", "-an", "-pix_fmt", "yuv420p",
+                   *encoder_args(ff, crf=18, threads=1, preset="veryfast"),
                    "-g", str(FPS), str(work / (key + ".mp4"))]
             writers[key] = stack.enter_context(subprocess.Popen(cmd, stdin=subprocess.PIPE))
         for i in range(len(qpos)):
@@ -138,7 +136,7 @@ def pack_streams(dataset, episodes):
             for camera in CAMERAS:
                 path = paths[camera]
                 probe = subprocess.check_output([
-                    "ffprobe", "-v", "error", "-count_frames", "-show_entries",
+                    str(ffmpeg_dir(D.parent) / "ffprobe"), "-v", "error", "-count_frames", "-show_entries",
                     "stream=codec_name,pix_fmt,width,height,avg_frame_rate,nb_read_frames",
                     "-of", "json", str(path)])
                 stream, = json.loads(probe)["streams"]
@@ -207,7 +205,9 @@ def export(folder, python):
                         str(work / "columns.npz"), str(dataset / "label.pkl")], check=True)
         render(model, qpos, work)
         pack(work, dataset, len(ticks))
-        meta["simulation"] = dict(cameras={k:sensors.signature(k,sensors.is_scan(model)) for k in CAMERAS})
+        meta["simulation"] = dict(cameras={
+            k: sensors.signature(k, sensors.is_scan(model), encoder_threads=1) for k in CAMERAS
+        })
         meta["validation"].update(passed=True, full_video_decode=True)
         (dataset / "conversion_meta.json").write_text(json.dumps(meta, indent=2, allow_nan=False) + "\n")
         dataset.rename(target)

@@ -1,6 +1,5 @@
 """Render a 30 Hz head stream directly from a saved 1 kHz free rollout."""
 import argparse
-import ctypes as C
 import json
 from pathlib import Path
 import subprocess
@@ -9,8 +8,9 @@ from time import monotonic
 import cv2
 import numpy as np
 
+from foundation.video import encoder_args
 from photo import sensors
-from photo.engine import Vec, ptr, float32, sha, SIM
+from photo.engine import float32, sha, SIM
 from rollout.review import FF, FPS, check_stream
 from turn_box.deck import empty_cell
 from turn_box.kvdb import sample_steps
@@ -21,9 +21,7 @@ from .align import Instrumented, PROFILE, adjust, response
 class ScanSurface:
     def setup_scan(self):
         self.half = float32(self.m.geom('carton_collision').size)
-        self.scan = C.CDLL(str(SIM/'work/rgbd9/sensor.dylib')).scanPass
-        self.scan.argtypes = [Vec]*13
-        self.scan.restype = None
+        self.bind_pass("scan",SIM/'work/rgbd9',"sensor","scanPass",12)
         # The 3600-px atlas is minified to ~150-220 px per panel. Band-limit
         # it once on upload, before the four subpixel samples per camera ray.
         paper, = np.flatnonzero(self.materials == 8)
@@ -34,16 +32,16 @@ class ScanSurface:
             cv2.GaussianBlur(tex, (7, 7), 1.42, dst=tex)
 
     def trace(self, inputs):
-        self.scan(self.studio.scene, *map(ptr, inputs), ptr(self.half))
+        self.studio.session.shade(inputs, self.half)
 
 
 class ScanCamera(ScanSurface, Instrumented):
-    def __init__(self, q, xml):
+    def __init__(self, q, xml, *, backend=None):
         # Same exposure controller as turn_box.batch_render, on the true clock.
         gain = 1. + .099*np.exp(-np.square((q[:, -6]-.54)/.235))
         for i in range(1, len(gain)):
             gain[i] = .92*gain[i-1]+.08*gain[i]
-        super().__init__(q, gain.__getitem__, cell=empty_cell, xml=xml)
+        super().__init__(q, gain.__getitem__, cell=empty_cell, xml=xml, backend=backend)
         self.lut = response(json.loads(PROFILE.read_text())['rgb_offsets'])
         self.setup_scan()
 
@@ -75,8 +73,8 @@ def render(folder):
     tmp = folder/'head.tmp.mp4'
     args = [str(FF/'ffmpeg'), '-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
             '-s','640x480','-framerate',str(FPS),'-i','-','-vf',
-            'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264',
-            '-crf','12','-threads','2','-g','60','-preset','fast','-colorspace','bt709',
+            'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+            *encoder_args(FF/'ffmpeg', crf=12, threads=2),'-g','60','-colorspace','bt709',
             '-color_range','tv','-color_primaries','bt709','-color_trc','bt709',
             '-movflags','+faststart','-movie_timescale','90000',str(tmp)]
     bounds = []
@@ -92,7 +90,7 @@ def render(folder):
                 print(f'{folder.name}  {i+1}/{n}  {monotonic()-start:.1f}s', flush=True)
         enc.stdin.close()
         if enc.wait():
-            raise RuntimeError('Head encoding failed')
+            raise subprocess.CalledProcessError(enc.returncode, enc.args)
     check_stream(tmp, (640, 480), n)
     if min(counts) == 0:
         raise ValueError('Carton entirely occluded')

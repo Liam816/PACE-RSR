@@ -9,6 +9,7 @@ import cv2
 import mujoco as mj
 import numpy as np
 
+from foundation.video import encoder_args
 from photo import sensors
 from photo.engine import sha
 from rollout.review import FF, check_stream
@@ -56,8 +57,8 @@ def render_poses(model, qpos, dest):
         command = [str(FF / "ffmpeg"), "-v", "error", "-xerror", "-f", "rawvideo",
                    "-pix_fmt", "rgb24", "-s", "640x480", "-framerate", str(FPS), "-i", "-",
                    "-an", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-                   "-c:v", "libx264", "-threads", "1", "-g", str(FPS), "-crf", "18",
-                   "-preset", "veryfast", "-colorspace", "bt709", "-color_range", "tv",
+                   *encoder_args(FF / "ffmpeg", crf=18, threads=1, preset="veryfast"),
+                   "-g", str(FPS), "-colorspace", "bt709", "-color_range", "tv",
                    "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart",
                    "-movie_timescale", "90000", str(path)]
         start = monotonic()

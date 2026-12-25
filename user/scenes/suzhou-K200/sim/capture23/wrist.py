@@ -7,7 +7,7 @@ import mujoco as mj
 import numpy as np
 
 from render import video
-from studio import Studio, float32, ptr
+from studio import Studio, float32
 from .solve import OUT, XML
 from .registration import N
 
@@ -61,8 +61,7 @@ def frame(studio, d, i, width=WIDTH, samples=2):
     rgb = np.empty((height,width,3), np.uint8)
     studio.update(d)
     # Slot -2 enables a local softbox and bypasses the static viewpoint cache.
-    studio.lib.paintRays(studio.scene,width,height,ptr(camera),width*focal,samples,1,
-                         ptr(studio.poses),ptr(rgb),None,-2)
+    studio.session.paint(studio.poses, camera, width*focal, samples, 1, rgb, None, -2)
     return cv2.bilateralFilter(rgb,5,21,1.4)
 
 

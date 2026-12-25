@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 
 from .lens import lens, pose
-from .studio import Studio, float32, ptr
+from .studio import Studio, float32
 
 
 class Renderer:
@@ -20,7 +20,7 @@ class Renderer:
 
     def __init__(self, model, *, library_dir='work', width=640, height=480,
                  samples=1, rays=1, static_cache=True, cached_cameras=None,
-                 calibration=None, near=None, studio=None):
+                 calibration=None, near=None, studio=None, backend=None, device=None):
         for value in (width, height, samples, rays):
             if type(value) is not int or value < 1:
                 raise ValueError('Width, height, samples and rays must be positive integers')
@@ -43,7 +43,22 @@ class Renderer:
             self._lenses[name] = lens(profile, samples)
         if studio is not None and studio.m is not model:
             raise ValueError('Studio was initialized with a different model')
-        self._studio = studio if studio is not None else Studio(model, library_dir=library_dir)
+        if studio is not None and (backend is not None or device is not None):
+            raise ValueError("Choose the backend and device on the supplied Studio")
+        self._owned = studio is None
+        self._studio = studio if studio is not None else Studio(
+            model, library_dir=library_dir, backend=backend, device=device)
+
+    def close(self):
+        if self._owned:
+            with self._lock:
+                self._studio.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
 
     def frame(self, data, name):
         """Return an H × W × 3 RGB uint8 array after mj_forward or mj_step."""
@@ -66,8 +81,7 @@ class Renderer:
         studio = self._studio
         with self._lock:
             studio.update(data)
-            studio.lib.paintRays(studio.scene, self.width, self.height, ptr(sensor),
-                                 focal, self.samples, self.rays, ptr(studio.poses),
-                                 ptr(rgb), ptr(directions), self._fixed.get(name, -1))
+            studio.session.paint(studio.poses, sensor, focal, self.samples, self.rays,
+                                 rgb, directions, self._fixed.get(name, -1))
         # Spatial filtering only, so frames can be replayed in arbitrary order.
         return cv2.bilateralFilter(rgb, 5, 35 if self.rays * self.samples <= 2 else 26, 1.25)

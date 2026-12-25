@@ -20,7 +20,7 @@ from motion import smooth
 from onboard import lens, MODELS, pose
 from optics import Render
 from render import video
-from studio import Studio, ptr, float32
+from studio import Studio, float32
 from .scene import OUT, XML
 from .vision import LABELS, bounds, quad
 
@@ -60,8 +60,7 @@ def base(duration,n):
 def trace(s,d,camera,focal,spp,rays,slot=-1,directions=None):
     s.update(d)
     rgb=np.empty((TH,TW,3),np.uint8)
-    s.lib.paintRays(s.scene,TW,TH,ptr(camera),focal,spp,rays,ptr(s.poses),ptr(rgb),
-                    ptr(directions),slot)
+    s.session.paint(s.poses, camera, focal, spp, rays, rgb, directions, slot)
     return cv2.bilateralFilter(rgb,5,23,1.35)
 
 

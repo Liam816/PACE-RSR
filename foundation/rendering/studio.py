@@ -1,20 +1,12 @@
-"""MuJoCo visual geometry upload and shared CPU ray tracing buffers."""
-import ctypes as C
-import sys
+"""MuJoCo visual geometry upload and backend-neutral render buffers."""
 import weakref
-from pathlib import Path
 
 import cv2
 import mujoco as mj
 import numpy as np
 
 
-Vec = C.c_void_p
-I, F = C.c_int, C.c_float
-
-
-def ptr(a):
-    return Vec(a.ctypes.data) if a is not None else None
+from .registry import create_session
 
 
 def float32(a):
@@ -102,24 +94,6 @@ def _surface(m, i, finish):
     return float32([*linear(rgba[:3]), metal, rough, kind])
 
 
-def _library(library_dir, wrist):
-    ext = 'dylib' if sys.platform == 'darwin' else 'so'
-    name = 'camera-wrist' if wrist else 'camera'
-    path = Path(library_dir).resolve() / f'{name}.{ext}'
-    if not path.is_file():
-        raise FileNotFoundError(f'Missing {path}. Build it with foundation/rendering/compile.sh.')
-    lib = C.CDLL(str(path))
-    for fn, args, result in [
-        (lib.startScene,[Vec],Vec),
-        (lib.add,[Vec,Vec,Vec,Vec,I,Vec,Vec,Vec,I,Vec,Vec,Vec,Vec,I,I,I],None),
-        (lib.refitSkin,[Vec,I],None),
-        (lib.paintRays,[Vec,I,I,Vec,F,I,I,Vec,Vec,Vec,I],None),
-        (lib.endScene,[Vec],None),
-    ]:
-        fn.argtypes,fn.restype=args,result
-    return lib
-
-
 class Studio:
     """Upload a MuJoCo model once and refit its moving parts for each frame.
 
@@ -129,9 +103,8 @@ class Studio:
     """
 
     def __init__(self, m, *, library_dir='work', environment=None, environment_blur=9.,
-                 wrist=False, finish=None, groups=None):
+                 wrist=False, finish=None, groups=None, backend=None, device=None):
         self.m = m
-        self.lib = _library(library_dir, wrist)
         self.hdr = None
         if environment is not None:
             env = cv2.imread(str(environment), cv2.IMREAD_UNCHANGED)
@@ -139,11 +112,16 @@ class Studio:
                 raise ValueError(f'Invalid HDR map at {environment}')
             env = cv2.GaussianBlur(np.minimum(env, 4.), (0, 0), environment_blur)
             self.hdr = float32(env[:, :, ::-1])
-        self.scene = self.lib.startScene(ptr(self.hdr))
-        self._close = weakref.finalize(self, self.lib.endScene, self.scene)
+        self.session = create_session(library_dir=library_dir, wrist=wrist,
+                                      backend=backend, device=device)
+        self._close = weakref.finalize(self, self.session.close)
+        self.session.start(self.hdr)
         self.refs = []
         self.ids = []
         self._init_geometries(groups, finish)
+
+    def close(self):
+        self._close()
 
     def _init_geometries(self, groups, finish):
         m=self.m
@@ -210,12 +188,14 @@ class Studio:
         return True
 
     def update(self,d):
+        if not self._close.alive:
+            raise RuntimeError("Closed rendering session")
         rigid=self.poses[:len(self.ids)]
         rigid[:,:,:3]=d.geom_xmat[self.ids].reshape(-1,3,3)
         rigid[:,:,3]=d.geom_xpos[self.ids]
         if self.m.nskin and self._update_skin_buffers(d):
             for index in range(len(self.ids), len(self.refs)):
-                self.lib.refitSkin(self.scene, index)
+                self.session.refit_skin(index)
 
     def _add(self,i,v,n,uv,f,ni,ti,mat):
         m=self.m
@@ -246,10 +226,10 @@ class Studio:
                 rgb=m.tex_data[start:start+w*h*nchan].reshape(h,w,nchan)
                 if nchan < 3:
                     rgb = np.repeat(rgb[:, :, :1], 3, axis=2)
-                tex[slot]=np.ascontiguousarray(rgb[:,:,:3],np.uint8)
+                # Scene-side texture preprocessing must never mutate the shared MjModel.
+                tex[slot]=np.array(rgb[:,:,:3], dtype=np.uint8, order='C', copy=True)
         # Embree and the C++ shader share these buffers for the life of the scene.
         self.refs.append((v,n,uv,vi,ni,ti,tex))
         if i is not None:
             self.ids.append(i)
-        self.lib.add(self.scene,ptr(v),ptr(n),ptr(uv),len(v),ptr(vi),ptr(ni),ptr(ti),len(vi),
-                     ptr(mat),*(ptr(image) for image in tex),w,h,int(static) if i is not None else -1)
+        self.session.add(v, n, uv, vi, ni, ti, mat, tex, int(static) if i is not None else -1)

@@ -1,6 +1,6 @@
 // The original camera, paint and reflection kernels are shared. Only the
 // one-carton procedural material and its fixed-size shadow need replacement.
-#include "../photo/head.cpp"
+#include "../photo/materials.hpp"
 
 namespace photo {
 static P scanSurface(Scene *s, RTCIntersectContext &ctx, const RTCRayHit &h,

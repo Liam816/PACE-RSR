@@ -1,4 +1,6 @@
 """Surface-bound witness lines, cap rebates and small forearm identification marks."""
+import weakref
+
 import cv2
 import numpy as np
 
@@ -19,7 +21,7 @@ class Seams:
     """Shade only the first visible white shell at the centre of each camera pixel."""
 
     def __init__(self, head):
-        self.head = head
+        self.head = weakref.proxy(head)
         self.print = _stamp()
         self.parts = []
         for j, geom in enumerate(head.studio.ids):
