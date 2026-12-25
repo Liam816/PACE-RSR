@@ -14,12 +14,28 @@ import numpy as np
 
 from photo.engine import sha
 from preferences import final_alignment
+from . import quota
 from turn_box import dynamics
 from rgbd9 import assets, full, infeed, sequence, turns
 from rgbd9.physics_run import integrate, save
 
 ROOT = assets.SIM / "results/k200-200"
 SEED = 25122026
+
+
+def recovery_pick(i, slot, attempt, seed, mode):
+    """Near panel allows a handoff to unpowered squaring after a short turn."""
+    p = full.base_pick(i) if i in (1,5,7,8) and attempt%3==1 else full.sample(i)
+    if i == 5 and mode == 'partial':
+        # The narrow fifth scan otherwise comes to rest beyond the passive
+        # wrist's reach. Shift the mid-turn arc inward before the handoff.
+        p = replace(full.base_pick(i),mid=1.361,end_x=1.301,bump=-.022,bump_at=.793,delay=.10)
+    r = np.random.default_rng([seed,slot,attempt,74])
+    scale = max(.075,.68**(attempt//3))
+    x,y,a,offset,t = r.uniform(-scale,scale,5)
+    return replace(p, x=p.x+.006*x, y=p.y+.060*y, phi=p.phi+3*a,
+                   offset=p.offset+.001*offset, duration=round(p.duration+.15*t,3),
+                   flip=r.uniform(168.3,171.7)), "-X"
 
 
 def proposal(i, slot, attempt, seed):
@@ -218,7 +234,7 @@ def mixed(i, k, attempt, seed, r, options):
         options[0],
         alternate,
     ]
-    order = np.random.default_rng([seed, i, 100]).permutation(len(routes))
+    order = quota.mixed_order(seed, i)
     index = int(order[k - 10])
     p, face = routes[index]
     if attempt >= 12 and not wide and index < 4:
@@ -263,9 +279,10 @@ def make_guard(model):
 
     def guard(engine, events):
         d = engine.d
-        if engine.breaks or (
+        recovery = events.get("suction_recovery")
+        if not recovery and (engine.breaks or (
             events["pull_i"] - 160 < engine.i <= events["off_i"] and engine.sealed[1].sum() < 12
-        ):
+        )):
             raise ValueError(f"Lost suction at {engine.i}")
         extent = abs(d.xmat[engine.box].reshape(3, 3)[:2]) @ engine.half
         if np.any(half - abs(d.xpos[engine.box, :2] - center) - extent <= 0.002):
@@ -287,6 +304,16 @@ def archive(path, arrays):
                 np.lib.format.write_array(f, np.asanyarray(values), allow_pickle=False)
 
 
+def physics_key(i, seed, slot, attempt, mode):
+    key = dynamics.seed(seed, slot, attempt)
+    if not mode:
+        return key
+    # Two independent packings of the same SKU. Prefer the heavier draw
+    # without making any mass a deterministic indicator of lost suction.
+    choices = [key, dynamics.seed(key, 1)]
+    return max(choices, key=lambda k: dynamics.sample(assets.half(i), k)["mass_kg"])
+
+
 def run(folder, i, s, face, log, *, feedback=True):
     info = infeed.describe(i, s.x, s.y, s.phi)
     log.update(info)
@@ -294,9 +321,10 @@ def run(folder, i, s, face, log, *, feedback=True):
         return ["J5 angle outside range"]
     if max(map(abs, info["front_endpoints_mm"])) > 300 or abs(info["tilt_deg"]) > 30:
         return ["band"]
-    key = dynamics.seed(log["seed"], log["slot"], log["attempt"])
+    mode = log.get("recovery_mode")
+    key = physics_key(i, log["seed"], log["slot"], log["attempt"], mode)
     log["physics_seed"] = key
-    m = full.model(i, s, folder / "scene.xml", face, physics_seed=key)
+    m = full.model(i, s, folder / "scene.xml", face, physics_seed=key, recovery_mode=mode)
     log.update(dynamics.metadata(m))
     journal = {}
     try:
@@ -313,6 +341,10 @@ def run(folder, i, s, face, log, *, feedback=True):
             archive(folder / "partial.npz",dict(ctrl=stopped.cmd[:stopped.i],valves=valves,
                     last_qpos=stopped.d.qpos, last_qvel=stopped.d.qvel))
         raise
+    finally:
+        if journal:
+            event = journal["events"].get("suction_recovery", {})
+            log["observed_loss"] = "detected_i" in event
     if ev.get("feedback"):
         save(folder / "feedback.json", ev["feedback"])
     a, e = integrate(m, assets.half(i), cmd, valves)
@@ -361,23 +393,28 @@ def reject(folder, failures):
 def collect(task):
     root, slot, seed, trials = task
     i = (slot - 1) % 10 + 1
+    mode = quota.mode(slot, seed)
     dest = root / f"{slot:02d}"
     path = root / "attempts" / f"{slot:02d}.jsonl"
     if (dest / "summary.json").is_file():
         saved = json.loads((dest / "summary.json").read_text())
-        if saved["seed"] != seed or saved["events"].get("final_alignment") != final_alignment().snapshot():
-            raise ValueError(f"Wrong batch seed or final alignment settings in {dest}")
+        if (saved["seed"] != seed or saved["events"].get("final_alignment") != final_alignment().snapshot()
+                or saved["events"].get("suction_recovery", {}).get("mode") != mode):
+            raise ValueError(f"Wrong batch seed, recovery mode or final alignment settings in {dest}")
         return True
     first = 0
     if path.exists():
         last = json.loads(path.read_text().splitlines()[-1])
-        if last["seed"] != seed:
-            raise ValueError(f"Wrong attempt seed in {path}")
+        if last["seed"] != seed or last.get("recovery_mode") != mode:
+            raise ValueError(f"Wrong attempt seed or recovery mode in {path}")
         first = last["attempt"] + bool(last["failures"])
     for attempt in range(first, first + trials):
-        s, face = proposal(i, slot, attempt, seed)
+        s, face = (recovery_pick(i,slot,attempt,seed,mode) if mode else
+                   proposal(i, slot, attempt, seed))
         start = monotonic()
         log = {
+            "recovery_mode": mode,
+            "observed_loss": False,
             "slot": slot,
             "scan": i,
             "attempt": attempt,

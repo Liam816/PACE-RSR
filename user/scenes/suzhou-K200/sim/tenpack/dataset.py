@@ -8,7 +8,7 @@ from turn_box import dynamics
 from rgbd9 import dataset
 from turn_box import kvdb_dataset, parcel
 
-from . import original, report
+from . import original, quota, report
 
 
 def inspect(folder, row):
@@ -35,7 +35,8 @@ def inspect(folder, row):
 
 
 def export(root, target):
-    rows = report.load(root / "batch.json")["episodes"]
+    batch = report.load(root / "batch.json")
+    rows = batch["episodes"]
     stats = report.load(root / "distribution.json")
     replay = report.load(root / "replay.json")
     if not (
@@ -44,12 +45,22 @@ def export(root, target):
         and len(rows) == len(stats["episodes"]) == len(replay["episodes"]) == 200
     ):
         raise ValueError("Require 200 successful, replayed trajectories")
+    settings = report.load(root / "settings.json") if (root / "settings.json").is_file() else {}
+    recovery = None
+    if "suction_recovery" in settings:
+        recovery = quota.audit(root, rows, settings)
+        if stats.get("suction_recovery") != recovery or batch.get("suction_recovery") != recovery:
+            raise ValueError("Mismatched suction recovery quota")
+    elif any("suction_recovery" in row["events"] for row in rows):
+        raise ValueError("Missing suction recovery plan")
     for k, row in enumerate(rows, 1):
         folder = root / f"{k:02d}"
         if row.get("dynamics", {}).get("model") != dynamics.VERSION:
             raise ValueError(f"Missing randomized dynamics in {folder}")
         if report.load(folder / "replay.json") != replay["episodes"][k - 1]:
             raise ValueError(f"Mismatched replay {folder}")
+        if replay["episodes"][k - 1].get("suction_recovery") != row.get("suction_recovery"):
+            raise ValueError(f"Recovery replay mismatch {folder}")
         if stats["episodes"][k - 1]["id"] != report.CARTONS[(k - 1) % 10][0]:
             raise ValueError(f"Incorrect model assignment {folder}")
     simulation = {
@@ -61,7 +72,10 @@ def export(root, target):
         "physics_hz": 1000,
         "initial_poses": {k: v for k, v in stats.items() if k != "episodes"},
     }
-    if not target.exists():
+    if recovery is not None:
+        simulation["suction_recovery"] = recovery
+    cached = target.exists()
+    if not cached:
         kvdb_dataset.publish(
             root,
             target,
@@ -74,9 +88,17 @@ def export(root, target):
     meta = report.load(target / "conversion_meta.json")
     if meta["simulation"].get("visual_alignment") != sensors.alignment():
         raise ValueError(f"Different camera profile at {target}")
+    if meta["simulation"].get("suction_recovery") != recovery:
+        raise ValueError(f"Different suction recovery quota in {target}")
     episodes = meta["simulation"]["episodes"]
     for k, item in enumerate(episodes, 1):
         folder = root / f"{k:02d}"
+        row = rows[k - 1]
+        if (item.get("suction_recovery") != row.get("suction_recovery")
+                or item["events"].get("suction_recovery") != row["events"].get("suction_recovery")):
+            raise ValueError(f"Different recovery data in {folder}")
+        if cached and k % 10:
+            dataset.verified_recovery(folder, row)
         if item.get("final_alignment") != rows[k-1]["events"].get("final_alignment"):
             raise ValueError(f"Different final alignment settings: {folder}")
         if any(item["alignment"][key] != sensors.check_signature(folder, key)["alignment"]

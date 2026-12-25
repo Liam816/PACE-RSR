@@ -62,7 +62,7 @@ def nearing(m,i,pose,*,adaptive=False):
     return align(m,x,y,a,cx=1.252,start_x=1.245,z=.189,end=.275,angle=-91,trim=-97.)
 
 
-def square_near(m,i,pose):
+def square_near(m,i,pose,*,slipped=False):
     x,y,a = pose
     if i in (2, 6, 9):
         # The right wrist would approach full extension at the usual
@@ -72,7 +72,12 @@ def square_near(m,i,pose):
                                   offset=-.072, dx=-.003, finish=1.339,
                                   angle=-1., early=15., trim=7.7 if i == 9 else 8.6,
                                   head=.44, extra=-.008, dip=-23.)
-    return full_square.stroke(m,i,x,y,90.+a,target_yaw=0.,z=.165,offset=-.009 if i in (4,8) else -.027,
+    offset = -.009 if i in (4,8) else -.027
+    if slipped:
+        # A short powered turn leaves the front corner farther from the
+        # shoulder. Aim inboard to keep the correction out of full extension.
+        offset = min(offset,1.305-x)
+    return full_square.stroke(m,i,x,y,90.+a,target_yaw=0.,z=.165,offset=offset,
                              dx=-.003,finish=1.339,angle=-1.,early=17.,trim=1.25 if i in (4,8) else 1.65,
                              head=.29,extra=.0002)
 

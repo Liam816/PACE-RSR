@@ -1,5 +1,6 @@
 """Audit physical infeed positions, handovers, side pushes and end poses."""
 import argparse
+from collections import ChainMap
 import json
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from photo.engine import sha
 from preferences import LEGACY_ALIGNMENT, final_alignment
 from tables import DEPTH, DECK_LENGTH, LINE_LENGTH
 from turn_box.scene import HOME, NEAR
+from turn_box.recovery_audit import transport
 from . import assets, labels, infeed, turns
 from .dataset import FULL
 from .mosaic import BOXES
@@ -71,7 +73,10 @@ def audit(i, folder):
                                    .as_euler('ZYX')[:,0]))
         powered = yaws[off]-yaws[pull]
         passive = yaws[-1]-yaws[off]
-        min_seals = int(sealed[pull-160:off,1].sum(axis=1).min())
+        evidence = transport(ChainMap(dict(qpos=q, touch=touch, valves=valves, sealed=sealed), data), ev)
+        min_seals = evidence['min_seals']
+        if 'suction_recovery' in ev:
+            row['suction_recovery'] = evidence
         m = mj.MjModel.from_xml_path(str(folder/'scene.xml'))
         before = panel(i, m, q[0], face)
         turned = panel(i, m, q[right], face)
@@ -95,13 +100,15 @@ def audit(i, folder):
                       label_turned=abs(turned['facing_deg'])<45 and turned['visible']>=.7,
                       correct_label=summary['label']['face']==face,
                       home=home_err[0]<1e-8 and home_err[1]<1e-5,
-                      pull=q[off,-6]-q[pull,-6]>.4 and min_seals>=12 and powered>55.,
+                      pull=evidence['held'] and evidence['pull'] and evidence['turn'],
                       turn_and_handover=(face=='-X' or abs(passive)>60) and all(
                           s['touch_ms'] and not s['other_ms'] for s in strokes.values()),
                       no_simultaneous_contact=not touch.all(axis=1).any(),
-                      unpowered=not valves[off:].any() and not sealed[left:].any(),
+                      unpowered=evidence['released'] and not sealed[left:].any(),
                       square=alignment.accepts(dy, yaw_error),
                       clear_return=not sealed[back:].any() and not touch[back:].any())
+        if 'suction_recovery' in ev:
+            checks['recovery'] = summary.get('suction_recovery') == evidence
         row.update(infeed.describe(i, *start))
         row.update(start_xy_yaw=start.tolist(), end_xy_yaw=end.tolist(), initial_surface=initial,
                    center_error_mm=1000*dy, yaw_error_deg=yaw_error,

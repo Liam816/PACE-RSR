@@ -1,6 +1,7 @@
 """Reproducible full-task collection of 20 trajectories each for ten K200 cartons."""
 
 import argparse
+import os
 import shutil
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
@@ -19,7 +20,7 @@ from rgbd9.align import PROFILE
 from turn_box import kvdb
 from turn_box.batch import save
 
-from . import cameras, collect, dataset, original, report, spacing
+from . import cameras, collect, dataset, original, quota, report, spacing
 
 
 def sample_slot(task):
@@ -57,6 +58,8 @@ def main():
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--render-jobs", type=int, default=2)
     p.add_argument("--seed", type=int, default=collect.SEED)
+    p.add_argument("--suction-recovery-ratio", type=float,
+                   help="Fraction of the 200 accepted slots with suction recovery, in steps of 0.005")
     group = p.add_mutually_exclusive_group()
     group.add_argument("--resume", action="store_true")
     group.add_argument(
@@ -81,10 +84,6 @@ def main():
     if root == collect.ROOT:
         work = original.OUTPUT
     target = root.parent / "kvdb" / f"marvin_{root.name}_kvdb"
-    if wants_kvdb(args):
-        kvdb.label_python()
-    pipeline.prepare(None, args.verify)
-    root.mkdir(parents=True, exist_ok=True)
     settings = {
         "seed": args.seed,
         "cartons": [k for k, _ in report.CARTONS],
@@ -99,6 +98,21 @@ def main():
     # Verification uses the capture-time limits. Resuming generation must
     # never mix previously accepted samples with a new operator preference.
     saved = report.load(root / "settings.json") if (root / "settings.json").exists() else None
+    if (args.resume or args.verify) and saved is None:
+        p.error("Cannot resume or verify without settings.json")
+    try:
+        if args.verify:
+            plan = quota.saved_plan(saved)
+            if args.suction_recovery_ratio is not None and args.suction_recovery_ratio != (
+                    plan["ratio"] if plan else 0.):
+                p.error("Use the recorded suction recovery ratio for verification")
+        else:
+            plan = quota.settings(args.seed, args.suction_recovery_ratio)
+    except ValueError as exc:
+        p.error(str(exc))
+    if plan is not None:
+        settings["suction_recovery"] = plan
+        print("Suction recovery targets", plan["counts"], flush=True)
     if args.verify and saved is not None:
         if "final_alignment" in saved:
             settings["final_alignment"] = final_alignment(saved).snapshot()
@@ -106,6 +120,12 @@ def main():
         settings["final_alignment"] = final_alignment().snapshot()
     if saved is not None and saved != settings:
         p.error("Mismatch with settings.json")
+    if not args.verify:
+        os.environ["K200_SUCTION_RECOVERY_RATIO"] = str(plan["ratio"])
+    if wants_kvdb(args):
+        kvdb.label_python()
+    pipeline.prepare(None, args.verify)
+    root.mkdir(parents=True, exist_ok=True)
     save(root / "settings.json", settings)
     for src in (PROFILE, PROFILE.with_name("alignment.jpg")):
         dest = root / src.name

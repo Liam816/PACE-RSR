@@ -6,7 +6,7 @@ import physics
 from build import CJ, DEFORM, DT, HALF
 from motion import VENT, smooth
 from .parcel import MASS_KG
-from . import dynamics
+from . import dynamics, leak
 
 
 MIN_SEALS = 12
@@ -41,12 +41,14 @@ class Engine(physics.Engine):
 
     A connect is provisional until its tensile and shear loads are checked.
     If any lip fails, discard that solver step, release it, and integrate the
-    same command again. An overloaded lip cannot re-latch during that pulse.
+    same command again. Normal grips lock out a failed lip until venting. Recovery
+    profiles require physical separation before reacquiring on the same pulse.
     """
 
     def __init__(self, m, commands, vacuum=True, half=HALF):
         if not DEFORM:
             raise ValueError("The loaded grasp requires individual deformable cups")
+        self.profile = leak.read(m)
         super().__init__(m, commands, vacuum, half)
         self.dynamics = dynamics.describe(m)
         seal_mu, pressure, self.fill_s = ((.69, PRESSURE_PA, FILL_TAU_S)
@@ -58,6 +60,10 @@ class Engine(physics.Engine):
 
     def reset(self):
         super().reset()
+        self.leak = leak.Leak(self.profile) if self.profile else None
+        if self.leak:
+            w,x,y,z = self.d.qpos[-4:]
+            self.leak.initial_yaw = np.degrees(np.arctan2(2*(x*y+w*z),1-2*(y*y+z*z)))
         self._retry = False
         self._failed = np.zeros_like(self.sealed)
         self.breaks = []
@@ -79,7 +85,13 @@ class Engine(physics.Engine):
         self.sealed[self._failed] = False
         # Only powered acquisition / transport needs the 12-cup interlock.
         # On venting, the remaining rims peel off independently.
-        self.sealed[powered & (self.sealed.sum(1) < MIN_SEALS)] = False
+        interlock = powered & (self.sealed.sum(1) < MIN_SEALS)
+        if self.leak and self.leak.origin is not None:
+            interlock[1] = False
+        self.sealed[interlock] = False
+        if self.leak:
+            self.leak.update(self)
+            self.d.qfrc_applied[CJ] *= self.leak.scale.reshape(2,14)
         self.started[~self.sealed] = np.inf
         self.d.qfrc_applied[CJ] *= CONTRACTION_N / physics.VAC_FORCE
         self._sync()
@@ -99,6 +111,8 @@ class Engine(physics.Engine):
         fill = -np.expm1(-(self.i*DT - self.started.ravel()[ids]) / self.fill_s)
         vent = smooth((self.close_at[ids//14] - (self.i-1)*DT) / VENT)
         limit = self.capacity_N[ids] * fill * vent
+        if self.leak:
+            limit *= self.leak.scale[ids]
         usage = np.hypot(tension, shear/self.friction[ids]) / limit
         return ids, tension, shear, usage
 
@@ -125,6 +139,8 @@ class Engine(physics.Engine):
             self._failed.flat[ids[failed]] = True
             self.sealed[self._failed] = False
             lost = self.valves & (self.sealed.sum(1) < MIN_SEALS) & self._failed.any(1)
+            if self.leak and self.leak.origin is not None:
+                lost[1] = False
             self._failed[lost] = True
             self.sealed[lost] = False
             mj.mj_setState(self.m, self.d, self._state, STATE)

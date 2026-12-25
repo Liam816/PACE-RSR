@@ -10,6 +10,7 @@ from photo.engine import sha
 from preferences import final_alignment
 from turn_box import dynamics
 from turn_box.kvdb_dataset import publish
+from turn_box.recovery_audit import transport
 from . import labels
 from .assets import IDS, meta
 
@@ -26,13 +27,37 @@ def load(path):
     return json.loads(path.read_text())
 
 
+def verified_recovery(folder, row):
+    """Recompute physical evidence before publishing or reusing a cached dataset."""
+    ev = row['events']
+    if 'suction_recovery' not in ev:
+        if row.get('seal_breaks') or 'suction_recovery' in row:
+            raise ValueError(f'Unexplained loss of grip in {folder}')
+        return None
+    if (row['task'] != 'dual_arm_turn_and_center' or not row['success']
+            or not all(row['checks'].values()) or row.get('unexpected')
+            or not row['peak_powered_utilization'] <= 1.):
+        raise ValueError(f'Invalid recovery trajectory in {folder}')
+    with np.load(folder/'trajectory.npz', allow_pickle=False) as data:
+        evidence = transport(data, ev)
+    replay = load(folder/'replay.json')
+    if (not all(evidence[k] for k in ('held', 'released', 'pull', 'turn'))
+            or row.get('suction_recovery') != evidence
+            or row['min_transport_seals'] != evidence['min_seals']
+            or not replay['success'] or not replay['max_abs_qpos_error'] <= 1e-9
+            or replay.get('final_alignment') != ev.get('final_alignment')
+            or replay.get('suction_recovery') != evidence):
+        raise ValueError(f'Unverified suction recovery in {folder}')
+    return evidence
+
+
 def inspect_scan(folder, row, full):
     i = row['scan']['index']
     scan = meta(i)
     dynamics.verify(folder, row)
     if row['scan']['id'] != IDS[i-1] or not row['success']:
         raise ValueError(f'Unmatched or unaccepted scan {folder}')
-    if row.get('unexpected') or row.get('seal_breaks') or not all(row['checks'].values()):
+    if row.get('unexpected') or not all(row['checks'].values()):
         raise ValueError(f'Invalid trajectory checks {folder}')
     video = load(folder/'video.json')
     for key in ('scene.xml', 'trajectory.npz'):
@@ -43,6 +68,9 @@ def inspect_scan(folder, row, full):
     ev = row['events']
     info = dict(slot=folder.name, scan=scan, events=ev, task=row['task'],
                 min_transport_seals=row['min_transport_seals'], turn_deg=row['turn_deg'])
+    evidence = verified_recovery(folder, row)
+    if evidence is not None:
+        info['suction_recovery'] = evidence
     if full:
         if row['task'] != 'dual_arm_turn_and_center':
             raise ValueError(f'Expected a full dual-arm task in {folder}')
@@ -78,10 +106,12 @@ def export(root, *, full=True, target=None):
         for row, sequence in zip(batch['episodes'],audit['episodes'],strict=True):
             if (sequence['trajectory_sha256'] != row['sha256']['trajectory.npz'] or
                     sequence.get('final_alignment') != row['events'].get('final_alignment') or
+                    sequence.get('suction_recovery') != row.get('suction_recovery') or
                     sequence['events'] != row['events'] or not sequence['passed']):
                 raise ValueError('The sequence report belongs to another rollout')
     for i, (row, check) in enumerate(zip(batch['episodes'], replay['episodes'], strict=True), 1):
         if (check['index'] != i or check['scan'] != IDS[i-1] or not check['success'] or
+                check.get('suction_recovery') != row.get('suction_recovery') or
                 check['max_abs_qpos_error'] > 1e-9):
             raise ValueError(f'Unverified dynamics for slot {i}')
     sim = dict(source='K200 RGB-D', task_type='label_turn_square' if full else 'pickup_only',

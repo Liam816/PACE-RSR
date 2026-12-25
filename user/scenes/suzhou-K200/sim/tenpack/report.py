@@ -16,7 +16,7 @@ from rgbd9.mosaic import BOXES
 from turn_box import parcel, scene
 from turn_box.batch import save
 
-from . import original
+from . import original, quota
 
 CARTONS = (*BOXES, (original.ID, "K200 原场景箱"))
 SLOTS = range(1, 201)
@@ -48,6 +48,11 @@ def verify(folder, force=False):
         if (not seq["passed"] or seq["trajectory_sha256"] != sha(folder / "trajectory.npz")
                 or seq.get("final_alignment") != limits):
             raise ValueError(f"Invalid sequence for {folder}")
+        if "suction_recovery" in row["events"]:
+            evidence = row.get("suction_recovery")
+            if (not evidence or replay.get("suction_recovery") != evidence
+                    or seq.get("suction_recovery") != evidence):
+                raise ValueError(f"Mismatched suction recovery evidence for {folder}")
         optical = folder / "label.json"
         if force or not optical.is_file():
             labels.verify(i, folder=folder)
@@ -76,7 +81,19 @@ def metrics(folder, row):
         q = data["qpos"]
         ctrl = data["ctrl"]
         pads = data["pads"]
-        seals = data["sealed"][ev["pull_i"] - 160 : ev["off_i"], 1].sum(axis=1)
+        if i and "suction_recovery" in ev:
+            from turn_box.recovery_audit import transport
+
+            evidence = transport(data, ev)
+            if (row.get("suction_recovery") != evidence
+                    or not all(evidence[k] for k in ("held", "released", "pull", "turn"))):
+                raise ValueError(f"Unverified suction recovery for {folder}")
+            min_seals = evidence["min_seals"]
+        else:
+            seals = data["sealed"][ev["pull_i"] - 160 : ev["off_i"], 1].sum(axis=1)
+            min_seals = int(seals.min())
+            if min_seals < 12 or row.get("seal_breaks", row.get("breaks")):
+                raise ValueError(f"Unstable grip for {folder}")
         start = sequence.metric_pose(q[0])
         end = sequence.metric_pose(q[-1])
         feed = infeed.describe(i, *start) if i else original.infeed(q[0, -7:], row["setup"]["flip"])
@@ -110,11 +127,9 @@ def metrics(folder, row):
             < ev["return_start_i"]
             < ev["return_i"]
             < len(q)
-            or seals.min() < 12
             or row["peak_powered_utilization"] > 1.0
             or margin < 2.0
             or row["unexpected"]
-            or row.get("seal_breaks", row.get("breaks"))
         ):
             raise ValueError(f"Physical checks failed for {folder}")
         return dict(
@@ -127,12 +142,13 @@ def metrics(folder, row):
             seed=row["seed"],
             mass_kg=row["mass_kg"],
             physics_seed=row.get("dynamics", {}).get("seed"),
+            recovery_mode=(ev.get("suction_recovery") or {}).get("mode"),
             com_m=row.get("dynamics", {}).get("com_m"),
             attempt=row.get("attempt"),
             **feed,
             start_xy_yaw=start.tolist(),
             end_xy_yaw=end.tolist(),
-            min_seals=int(seals.min()),
+            min_seals=min_seals,
             min_margin_mm=margin,
             peak_utilization=row["peak_powered_utilization"],
             final_center_error_mm=1000 * dy,
@@ -211,6 +227,9 @@ def summarize(root, rows, records, *, final=True):
     from .plot import plots
 
     stats = distribution(records, final)
+    if final:
+        stats["suction_recovery"] = quota.audit(root, rows, load(root / "settings.json"))
+        print("Verified suction recoveries", stats["suction_recovery"], flush=True)
     stats["models"] = {
         key: distribution(sub, False)
         for key, _ in CARTONS
@@ -226,7 +245,8 @@ def summarize(root, rows, records, *, final=True):
         raise ValueError(stats["checks"])
     plots(root, records)
     if final:
-        save(root / "batch.json", {"passed": True, "total": len(rows), "episodes": rows})
+        save(root / "batch.json", {"passed": True, "total": len(rows), "episodes": rows,
+                                  "suction_recovery": stats["suction_recovery"]})
         save(
             root / "replay.json",
             {"passed": True, "episodes": [load(root / f"{k:02d}" / "replay.json") for k in SLOTS]},

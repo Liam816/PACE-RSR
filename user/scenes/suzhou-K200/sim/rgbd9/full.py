@@ -11,7 +11,7 @@ from constraints.turn_box import deck_bounds
 from motion import goal, smooth
 from preferences import LEGACY_ALIGNMENT, final_alignment
 from rgbd9 import assets
-from turn_box import arms, heavy, scene, dynamics
+from turn_box import arms, heavy, scene, dynamics, leak
 from turn_box.varied import at_wrist, command
 
 
@@ -85,7 +85,7 @@ def base_pick(i, seed=2468):
     )
 
 
-def model(i, p, path=None, face="+Y", *, physics_seed=None):
+def model(i, p, path=None, face="+Y", *, physics_seed=None, recovery_mode=None):
     """Build the full station on disk, or a collision-only model for IK tests."""
     root = heavy.apply(scene.calibrated_scene())
     half = assets.apply(root, i)
@@ -95,6 +95,7 @@ def model(i, p, path=None, face="+Y", *, physics_seed=None):
         if geom.get("name", "").startswith("cup_"):
             geom.set("friction", "1.05 .002 .0001")
     dynamics.apply(root, physics_seed)
+    leak.apply(root, recovery_mode, physics_seed, p)
     pose = p.pose(half)
     box = root.find(".//body[@name='carton']")
     box.set("pos", vec(pose[:3]))
@@ -120,6 +121,41 @@ def model(i, p, path=None, face="+Y", *, physics_seed=None):
 
     labels.apply(root, i, face=face)
     return scene.compile_scene(root, path)
+
+
+def sweep(s,u):
+    y = s.y + (s.end_y - s.y) * u
+    v = arms.joint_roll((u - s.delay) / (s.turn_end - s.delay), 1.0, 0.23)
+    phi = s.phi + (s.end_phi - s.phi) * v
+    x0 = s.x - s.draw
+    x = (
+        x0
+        + (s.mid - x0) * smooth(u / 0.48)
+        + (s.end_x - s.mid) * smooth((u - 0.705) / 0.295 if s.end_y > 0.56 else (u - 0.62) / 0.38)
+        + s.bump * np.exp(-(((u - s.bump_at) / 0.09) ** 2))
+    )
+    return x,y,phi
+
+
+def withdraw(p,s,pose,off):
+    p.arc(off, lambda u: pose, 8)
+    base, plate = pose
+    for sec in np.arange(0.02, arms.PEEL + 0.001, 0.02):
+        vent = smooth(sec / 0.56)
+        away = smooth((sec - 0.56) / 1.25)
+        theta = np.deg2rad(
+            5 * arms.joint_roll(sec, 0.56, 0.12) + 26 * arms.joint_roll(sec - 0.56, 1.50, 0.38)
+        )
+        extension = (
+            s.preload * vent
+            + 0.005 * smooth((sec - 0.32) / 0.22)
+            + 0.0403 * (np.sin(theta) - np.sin(np.deg2rad(5)) * vent)
+        )
+        xyz = base + plate @ [-extension - 0.032 * away, -0.002 * vent - 0.030 * away, 0]
+        p.at(off + sec, (xyz, plate @ Rotation.from_euler("z", -theta).as_matrix()))
+    p.joint(off + 3.75, np.deg2rad([-22, -50, -15, -93, -130, 16, -13]))
+    p.joint(off + 5.32, np.deg2rad([-4, -43, -9, -111, -111, -3, -6]))
+    p.joint(off + arms.RETRACT, arms.READY)
 
 
 def pickup(m, s):
@@ -150,37 +186,11 @@ def pickup(m, s):
     end = pull + s.duration
     for f in np.linspace(0.0, 1.0, 190)[1:]:
         u = arms.joint_roll(f, 1.0, 0.25)
-        y = s.y + (s.end_y - s.y) * u
-        v = arms.joint_roll((u - s.delay) / (s.turn_end - s.delay), 1.0, 0.23)
-        phi = s.phi + (s.end_phi - s.phi) * v
-        x0 = s.x - s.draw
-        x = (
-            x0
-            + (s.mid - x0) * smooth(u / 0.48)
-            + (s.end_x - s.mid) * smooth((u - 0.705) / 0.295 if s.end_y > 0.56 else (u - 0.62) / 0.38)
-            + s.bump * np.exp(-(((u - s.bump_at) / 0.09) ** 2))
-        )
+        x, y, phi = sweep(s,u)
         pose = target(x, y, phi, -s.preload)
         at_wrist(p, pull + (end - pull) * f, pose, q0 - np.deg2rad(s.wrist) * u)
     off = end + 0.16
-    p.arc(off, lambda u: pose, 8)
-    base, plate = pose
-    for sec in np.arange(0.02, arms.PEEL + 0.001, 0.02):
-        vent = smooth(sec / 0.56)
-        away = smooth((sec - 0.56) / 1.25)
-        theta = np.deg2rad(
-            5 * arms.joint_roll(sec, 0.56, 0.12) + 26 * arms.joint_roll(sec - 0.56, 1.50, 0.38)
-        )
-        extension = (
-            s.preload * vent
-            + 0.005 * smooth((sec - 0.32) / 0.22)
-            + 0.0403 * (np.sin(theta) - np.sin(np.deg2rad(5)) * vent)
-        )
-        xyz = base + plate @ [-extension - 0.032 * away, -0.002 * vent - 0.030 * away, 0]
-        p.at(off + sec, (xyz, plate @ Rotation.from_euler("z", -theta).as_matrix()))
-    p.joint(off + 3.75, np.deg2rad([-22, -50, -15, -93, -130, 16, -13]))
-    p.joint(off + 5.32, np.deg2rad([-4, -43, -9, -111, -111, -3, -6]))
-    p.joint(off + arms.RETRACT, arms.READY)
+    withdraw(p,s,pose,off)
     cmd = arms.control(m, p, True)
     events = {
         "turn_end_i": 7360,
@@ -470,10 +480,17 @@ def generate(m, i, s, face="+Y", *, guard=None, feedback=True, journal=None):
     servo = Servo(engine, ev, guard, center_y=lambda x,a: labels.center_y(i,x,a,face)) if feedback else None
     if journal is not None:
         journal.update(events=ev,engine=engine)
+    if engine.profile:
+        from turn_box.suction_servo import Pull
+        if not servo:
+            raise ValueError("Suction recovery requires feedback")
+        ev['suction_recovery'] = dict(mode=engine.profile.mode, profile=engine.profile.snapshot(),
+                                      target_yaw_deg=s.end_phi, probes=[], observations=[])
+        cmd = Pull(servo, s).control()
     for stage in path + ["square_i"]:
         while engine.i < len(cmd):
             engine.step((False, ev["on_i"] <= engine.i < ev["off_i"]))
-            if guard is not None and (engine.i % 10 == 0 or engine.breaks):
+            if guard is not None and (engine.i % 10 == 0 or (engine.breaks and not engine.profile)):
                 guard(engine, ev)
         pose = servo.observe().tolist() if servo else measure_pose(engine.d.qpos)
         poses.append(pose)
@@ -501,7 +518,7 @@ def generate(m, i, s, face="+Y", *, guard=None, feedback=True, journal=None):
                     cmd = engine.cmd
                     break
             if face == "-X":
-                addition, local = turns.square_near(m,i,pose)
+                addition, local = turns.square_near(m,i,pose,slipped="suction_recovery" in ev and not ev["suction_recovery"]["probes"])
             elif face == "-Y":
                 addition, local = return_turn.square_clockwise(m,i,pose)
             elif face == "+X":
@@ -610,6 +627,16 @@ def audit(m, i, s, a, e, ev, poses, seed, face="+Y"):
     path = contacts(ev)
     stages = [(name, after, hand) for (name, hand), after in zip(
         path, [k for k,_ in path[1:]] + (["return_i"] if path else []), strict=True)]
+    from turn_box.recovery_audit import transport
+    evidence = transport(a, ev)
+    scenario = ev.get("suction_recovery")
+    if scenario:
+        profile = leak.sample(scenario["mode"], e.dynamics["seed"], s)
+        if (profile != e.profile or scenario["profile"] != profile.snapshot()
+                or scenario["target_yaw_deg"] != s.end_phi):
+            raise ValueError("Recovery parameters differ from the sampled grasp")
+    elif e.profile:
+        raise ValueError("Missing suction recovery metadata")
     checks = {
         "home": abs(q[0, AJ] - scene.HOME).max() < 1e-6 and abs(q[-1, AJ] - scene.HOME).max() < 1e-5,
         "finite": all(np.isfinite(a[k]).all() for k in ("qpos", "qvel", "ctrl", "time")),
@@ -618,10 +645,9 @@ def audit(m, i, s, a, e, ev, poses, seed, face="+Y"):
         and a["seal_side"].all()
         and a["edge_clearance"].min() > 0,
         "no_unexpected_contacts": not a["unexpected"] and not a["touch"].all(axis=1).any(),
-        "held": n[pull - 160 : off].min() >= heavy.MIN_SEALS
-        and not e.breaks
+        "held": evidence["held"] and (bool(scenario) or not e.breaks)
         and e.peak_powered_utilization <= 1.0,
-        "released": n[off] > 0 and not n[ev["peel_end_i"] :].any() and not a["valves"][off:].any(),
+        "released": evidence["released"],
         "handoff": not a["touch"][ev["return_start_i"] :].any()
         and all(
             a["touch"][ev[b] : ev[c], j].any() and not a["touch"][ev[b] : ev[c], 1 - j].any()
@@ -629,7 +655,7 @@ def audit(m, i, s, a, e, ev, poses, seed, face="+Y"):
         ),
         "deck": edge.min() > 0.002 and visible.min() > 0 and abs(bottom).max() < 0.0005,
         "stable": a["tilt"].max() < 0.15 and abs(q[-1, -7:] - q[-501, -7:]).max() < 1.0e-5,
-        "turn": angle[off] - angle[pull] > 55.0 and (
+        "turn": evidence["turn"] and (not scenario or evidence["pull"]) and (
             face == "-X" or abs(angle[-1] - angle[off]) > 60.0
         ),
         "centered": alignment.accepts(dy, error)
@@ -684,6 +710,7 @@ def audit(m, i, s, a, e, ev, poses, seed, face="+Y"):
         "correction_mm": float(1000 * controlled.sum()),
         "unexpected": [str(k) for k in a["unexpected"]],
         "seal_breaks": e.breaks,
+        **({"suction_recovery": evidence} if scenario else {}),
     }
 
 
@@ -730,7 +757,8 @@ def mechanical_checks(m, a, ev):
     rules = TurnBox()
     details = {}
     failures = []
-    for test in (rules.wrists, rules.release):
+    from turn_box.recovery_audit import release
+    for test in (rules.wrists, release):
         try:
             details[test.__name__] = test(episode)
         except Violation as error:
@@ -798,6 +826,10 @@ def replay(task, *, slot=None):
             "matching_fields": fields,
             "max_abs_qpos_error": float(abs(a["qpos"] - saved["qpos"]).max()),
         }
+        if "suction_recovery" in checks:
+            result["suction_recovery"] = checks["suction_recovery"]
+            if result["suction_recovery"] != summary.get("suction_recovery"):
+                raise ValueError("Recovery evidence mismatch")
         if "final_alignment" in summary["events"]:
             result["final_alignment"] = final_alignment(summary["events"]).snapshot()
         print(i, result["success"], len(fields), result["max_abs_qpos_error"], flush=True)

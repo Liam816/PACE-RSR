@@ -19,6 +19,30 @@
 - [最终拨正偏好](rollout-alignment.md#最终拨正偏好) 读取 `scene.json` 中的 `rollout.final_alignment`。默认横向箱心误差 ≤ 5 cm，指定面偏航误差 ≤ 5°，两项同时满足且稳定后即可结束。变更后另开批次。
 - 保存偏好读取 `scene.json` 的 `rollout.auto_kvdb` 与 `rollout.auto_arm_paths`。两者默认均开启。显式 `--no-kvdb` 可跳过影像和数据集，`--no-arm-paths` 可跳过 3D 图。
 
+## 吸盘失效和恢复
+
+`scene.json` 中的 `rollout.suction_recovery_ratio` 默认是 `0.10`。比例按最终验收的 200 条轨迹计算。默认 20 条在拖动中发生局部失效，恢复后仍需完成拨正和回位。重新采样沿用同一类别，失败的候选不占配额。
+
+| 恢复方式 | 默认条数 | 可观察的动作 |
+| --- | ---: | --- |
+| 部分脱吸 `partial` | 8 | 外侧吸盘先脱开，箱子仍有位移但转角落后。右臂减速、关阀，再用侧拨补足角度。 |
+| 中途脱吸重贴 `regrip` | 8 | 箱子不再跟随，右臂退开、调整吸附点并压紧，试拉确认跟随后继续拖动。 |
+| 首次试拉不足 `retry` | 4 | 重贴后的第一次试拉只带动小段距离，再换位压紧，第二次试拉成功后继续。 |
+
+临时改成 15% 可运行 `./tenpack.sh --folder results/k200-recovery-15 --suction-recovery-ratio 0.15`。设为 `0` 可关闭。每条占 0.005，按 4∶4∶2 分配并用最大余数补齐。当前只在有二次接近和侧拨空间的 01、03、04、05、07、08 号箱近侧面采样。每种保留三个常规进料槽位，最多可分配 102 条，整批仍需通过原有覆盖检查。续跑时使用同一种子和比例，复核读取批次的 `settings.json`。
+
+对入选轨迹，从同款箱子的两次装载采样中取较重的一次。每只吸盘的承载能力随实际转动与接触位置衰减，过载后独立脱开。右阀保持一次连续开启，脱离接触至少 80 ms 后才允许重新密封。控制器用头部相机投影跟踪的箱体位姿与手腕运动判断跟随情况。漏气和箱面参数是仿真假设，未用实机真空压力标定。
+
+验收从 1 kHz 存档复算密封、脱开、试拉和运动响应。普通样本仍要求吸拖全程至少 12 只密封。所有样本都执行原有碰撞、支撑、回位和末端偏差检查。`summary.json` 和 `replay.json` 记录单条证据，`distribution.json` 分别统计尝试次数和入库数量。
+
+完成环境准备后，在 `sim/` 目录用默认种子和默认比例可单独复现三行双相机示例。两列依次是头部主相机和前鱼眼相机，较短的轨迹结束后保持末帧。
+
+```bash
+export K200_CUP_DEFORMATION=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 OMP_NUM_THREADS=1
+../.venv/bin/python -m tenpack.collect --root results/k200-suction-demo --only 157 125 23 --workers 3
+../.venv/bin/python -m tenpack.recovery_video --folder results/k200-suction-demo --slots 157 125 23 --jobs 3
+```
+
 ## 编号和采样
 
 每轮按 9 个 RGB-D 扫描箱、1 个 K200 原场景箱排列。第 r 轮第 i 箱的目录号为 `(r-1)*10+i`，从 01 到 200。KVDB 内从零编号，键的尾数比目录号小 1。模型 ID 和完整对照在 `episodes.csv` 中。

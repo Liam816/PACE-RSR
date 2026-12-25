@@ -117,16 +117,18 @@ def metadata(m):
 
 
 def verify(folder, row):
+    from . import leak
+    root = ET.parse(folder/'scene.xml')
+    leak.verify(root, row)
     d = row.get('dynamics')
     if d is None:
-        if row['mass_kg'] != 15 or ET.parse(folder/'scene.xml').find(
+        if row['mass_kg'] != 15 or root.find(
                 f".//numeric[@name='{VERSION}']") is not None:
             raise ValueError('Missing dynamics metadata')
         return
     expected = sample(np.asarray(d['half_m']), d['seed'])
     if row['mass_kg'] != d['mass_kg'] or d != expected:
         raise ValueError('Stale dynamics metadata')
-    root = ET.parse(folder/'scene.xml')
     numeric = root.find(f".//numeric[@name='{VERSION}']")
     if numeric is None:
         raise ValueError('Missing dynamics settings in scene.xml')

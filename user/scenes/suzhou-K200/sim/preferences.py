@@ -2,6 +2,7 @@
 import argparse
 from dataclasses import asdict, dataclass
 import math
+import os
 from functools import cache
 import json
 from pathlib import Path
@@ -35,6 +36,20 @@ class FinalAlignment:
 
 
 LEGACY_ALIGNMENT = FinalAlignment(.004, .5)
+
+
+def suction_recovery_ratio(value=None):
+    """Share a tenpack CLI override with spawned workers and replacement attempts."""
+    if value is None:
+        override = os.environ.get("K200_SUCTION_RECOVERY_RATIO")
+        if override is None:
+            manifest = Path(__file__).resolve().parents[1] / "scene.json"
+            value = json.loads(manifest.read_text())["rollout"]["suction_recovery_ratio"]
+        else:
+            value = float(override)
+    if type(value) not in (float, int) or not 0 <= value <= 1:
+        raise ValueError("rollout.suction_recovery_ratio must be a fraction in [0, 1]")
+    return float(value)
 
 
 def final_alignment(ev=None):
