@@ -6,10 +6,11 @@ import subprocess
 import numpy as np
 from PIL import Image, ImageDraw
 
+from foundation.runtime import ffmpeg_dir
 from fonts import font
 
 SIM = Path(__file__).resolve().parents[1]
-FF = SIM.parent / '.runtime/ffmpeg/bin'
+FF = ffmpeg_dir(SIM.parent)
 OUT = SIM / 'results/rollout'
 WIDTH, HEIGHT, BAR, FPS = 960, 720, 104, 30
 PAPER, SECONDARY, ACCENT = '#f5f6f8', '#acb2bd', '#ffb040'

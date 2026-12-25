@@ -1,12 +1,19 @@
 #!/bin/sh
 # Install the shared, pinned toolchain into an isolated scene directory.
 set -eu
-unset PYTHONPATH PYTHONHOME PYTHONOPTIMIZE VIRTUAL_ENV DYLD_LIBRARY_PATH DYLD_INSERT_LIBRARIES
-export PYTHONNOUSERSITE=1 PATH="/usr/bin:/bin:/usr/sbin:/sbin"
 bundle=$(cd "$(dirname "$0")" && pwd -P)
 repo=$(cd "$bundle/../.." && pwd -P)
+. "$bundle/environment.sh"
 cd "${1:?Pass a scene directory}"
+shift
 test -d sim || { echo 'Missing sim/ in scene directory' >&2; exit 2; }
+if [ "$(uname -s)" = Linux ]; then
+    echo 'PSR · Linux x86_64'
+    "${PSR_PYTHON:-python3}" -I "$bundle/linux.py" --scene "$PWD" "$@"
+    python="$PWD/.venv/bin/python"
+    (cd sim && PYTHON="$python" sh "$repo/foundation/rendering/compile.sh")
+    exit 0
+fi
 if [ "$(uname -s)-$(uname -m)" != Darwin-arm64 ] || [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then
     echo '当前离线包需要 Apple Silicon 和 macOS 26 或更新版本。' >&2
     exit 2
@@ -39,13 +46,13 @@ if [ ! -x .venv/bin/python ] || [ "$(cat .venv/psr.lock 2>/dev/null || :)" != "$
 fi
 .venv/bin/python -I -m pip --isolated --no-cache-dir check
 
-if xcode-select -p >/dev/null 2>&1 && xcrun --find clang++ >/dev/null 2>&1; then
-    echo 'PSR · 从源码编译 CPU 渲染器'
-    python="$PWD/.venv/bin/python"
-    (cd sim && PYTHON="$python" CXX=c++ sh "$repo/foundation/rendering/compile.sh")
-else
+if psr_use_prebuilt; then
     echo 'PSR · 加载随附的 arm64 渲染器'
     for name in camera camera-wrist; do
         cp "$bundle/vendor/runtime/$name-macos-arm64.dylib" "sim/work/$name.dylib"
     done
+else
+    echo 'PSR · 从源码编译 CPU 渲染器'
+    python="$PWD/.venv/bin/python"
+    (cd sim && PYTHON="$python" sh "$repo/foundation/rendering/compile.sh")
 fi

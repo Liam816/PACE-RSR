@@ -11,10 +11,11 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
+from foundation.runtime import ffmpeg_dir
 from fonts import font
 
 SIM = Path(__file__).resolve().parents[1]
-FF = SIM.parent / '.runtime/ffmpeg/bin'
+FF = ffmpeg_dir(SIM.parent)
 TW, TH, FPS, TOP, BAND = 640, 480, 30, 88, 56
 W, H = 3*TW, TOP+3*(TH+BAND)
 INK, BAR, WHITE, MUTED = '#0c0e11', '#171a1f', '#f4f6fa', '#b2bac6'

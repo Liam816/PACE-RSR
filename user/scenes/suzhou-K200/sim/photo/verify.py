@@ -4,6 +4,7 @@ from contextlib import contextmanager, ExitStack
 import csv
 import hashlib
 import json
+import os
 import subprocess
 
 import cv2
@@ -72,7 +73,7 @@ def identity(strict):
             continue
         if actual[path]!=wanted and (strict or path not in (CAPTURE/'capture.npz', SOURCES[1])):
             raise ValueError(f'v1.0 reference mismatch for {path}')
-    check['files']={(real_key if p==SOURCES[0] else str(p.relative_to(ROOT, walk_up=True))):
+    check['files']={(real_key if p==SOURCES[0] else os.path.relpath(p, ROOT)):
                     {'sha256':actual[p],'match':actual[p]==sha} for p,sha in expected.items()}
     return check
 

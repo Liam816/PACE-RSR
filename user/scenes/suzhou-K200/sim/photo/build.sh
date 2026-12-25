@@ -1,9 +1,13 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-mkdir -p work/photo
-lib=$(../.venv/bin/python -I -c 'import importlib.util,os
-print(os.path.relpath(next(iter(importlib.util.find_spec("mitsuba").submodule_search_locations))))')
-c++ -std=c++17 -O3 -ffast-math -dynamiclib -I"$lib/include" photo/head.cpp -L"$lib" \
-   -lembree3 "-Wl,-rpath,@loader_path/../../$lib" -o work/photo/head-new.dylib
-mv work/photo/head-new.dylib work/photo/head.dylib
+. ../../../../foundation/runtime/environment.sh
+if psr_use_prebuilt; then
+    mkdir -p work/photo
+    # The original ABI is unchanged. The bundled artifact is CPU-only and
+    # predates configurable threading. Keep its original release digest.
+    shasum -a 256 -c --quiet photo/prebuilt.sha256
+    cp ../vendor/runtime/head-macos-arm64.dylib work/photo/head.dylib
+else
+    ../.venv/bin/python -I ../../../../foundation/runtime/native.py photo/head.cpp work/photo head
+fi

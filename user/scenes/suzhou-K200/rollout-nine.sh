@@ -2,8 +2,9 @@
 # One consecutive block with failures retained. Never overwrite an older block.
 set -eu
 cd "$(dirname "$0")"
-unset PYTHONHOME PYTHONPATH PYTHONOPTIMIZE VIRTUAL_ENV DYLD_LIBRARY_PATH DYLD_INSERT_LIBRARIES K200_DATASET
-export PATH="/usr/bin:/bin:/usr/sbin:/sbin" PYTHONNOUSERSITE=1 PYTHONHASHSEED=0 PYTHONUNBUFFERED=1 K200_CUP_DEFORMATION=1
+. ../../../foundation/runtime/environment.sh
+unset K200_DATASET
+export K200_CUP_DEFORMATION=1
 mode=adaptive
 case "${1:-}" in
     --fixed) mode=fixed; shift;;
@@ -36,18 +37,12 @@ first=${1:-20261224}
 case "$first" in *[!0-9]*) echo "$usage" >&2; exit 2;; esac
 if [ "$#" -gt 1 ]; then echo "$usage" >&2; exit 2; fi
 ./setup.sh
-export PATH="$PWD/.runtime/ffmpeg/bin:$PWD/.venv/bin:$PATH"
+psr_activate_scene
 cd sim
 if [ -z "$kvdb" ]; then
     kvdb=$(python -c 'from preferences import auto_kvdb; print(int(auto_kvdb()))')
 fi
-if xcode-select -p >/dev/null 2>&1 && xcrun --find clang++ >/dev/null 2>&1; then
-    sh photo/build.sh
-else
-    mkdir -p work/photo
-    shasum -a 256 -c --quiet photo/prebuilt.sha256
-    cp ../vendor/runtime/head-macos-arm64.dylib work/photo/head.dylib
-fi
+sh photo/build.sh
 base=results/batch9
 out=results/adaptive9
 if [ "$mode" = fixed ]; then out=$base; fi

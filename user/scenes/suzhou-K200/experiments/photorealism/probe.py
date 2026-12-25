@@ -1,6 +1,6 @@
 """Head-camera ablations. Use photorealism.sh after a v1.0 six-view run."""
 from pathlib import Path
-import json, os, tempfile, subprocess, sys
+import json, shutil, tempfile
 import cv2
 import numpy as np
 import mujoco as mj
@@ -11,6 +11,7 @@ from capture23.model import XML,BASE
 from optics import Render
 import studio
 import foundation.rendering
+from foundation.runtime.native import compile_library
 
 from capture23.solve import OUT as RESULTS
 OUT=RESULTS/'head-analysis'
@@ -90,8 +91,11 @@ def build_probe(directory,params):
  return baseLit;
 """
     (directory/'camera.cpp').write_text(src.replace(target,hook))
-    (directory/'compile.sh').write_text((source / 'compile.sh').read_text())
-    subprocess.run(['sh',str(directory/'compile.sh'), str(directory/'work')],check=True,env=dict(os.environ,PYTHON=sys.executable))
+    shutil.copyfile(source/'embree_scene.hpp', directory/'embree_scene.hpp')
+    compile_library(directory/'camera.cpp', directory/'work', 'camera')
+    compile_library(directory/'camera.cpp', directory/'work', 'camera-wrist', wrist=True)
+
+
 def make():
     frames()
     params=fit()

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import sysconfig
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +18,30 @@ from build import DEFORM, SCENE
 from live import Simulation
 from verify import verify_assets
 from fonts import font
+from foundation.runtime import native_library
+from foundation.runtime.native import embree_root
+
+
+def native_images():
+    if sys.platform == 'linux':
+        # Include executable, file-backed mappings only. Paths can contain spaces.
+        maps = Path('/proc/self/maps').read_text().splitlines()
+        rows = (line.split(None, 5) for line in maps)
+        return {Path(row[5]).resolve() for row in rows
+                if len(row) == 6 and 'x' in row[1] and row[5].startswith('/')}
+    dyld = ct.CDLL(None)
+    name = dyld._dyld_get_image_name
+    name.argtypes, name.restype = [ct.c_uint32], ct.c_char_p
+    return {Path(os.fsdecode(name(i))).resolve() for i in range(dyld._dyld_image_count())}
+
+
+def system_python(path):
+    # Linux venv uses its base interpreter and stdlib, never global packages.
+    if sys.platform != 'linux' or {'site-packages', 'dist-packages'} & set(path.parts):
+        return False
+    stdlib = Path(sysconfig.get_path('stdlib')).resolve()
+    return (path == Path(sys.executable).resolve() or path.is_relative_to(stdlib)
+            or (path.parent == stdlib.parent and path.name.startswith('libpython')))
 
 
 def main():
@@ -43,21 +68,31 @@ def main():
     imported = {Path(module.__file__).resolve() for module in list(sys.modules.values())
                 if getattr(module, '__file__', None) and not module.__file__.startswith('<')}
     shared = ROOT.parents[2] / "foundation"
-    foreign = [p for p in imported if not (p.is_relative_to(ROOT) or p.is_relative_to(shared))]
+    foreign = [p for p in imported if not (p.is_relative_to(ROOT) or p.is_relative_to(shared)
+                                            or system_python(p))]
     assert not foreign, foreign
-    dyld = ct.CDLL(None)
-    name = dyld._dyld_get_image_name
-    name.argtypes, name.restype = [ct.c_uint32], ct.c_char_p
-    loaded = {Path(os.fsdecode(name(i))).resolve() for i in range(dyld._dyld_image_count())}
+    loaded = native_images()
     local = {p for p in loaded if p.is_relative_to(ROOT)}
-    system = (Path('/System/Library'), Path('/usr/lib'), Path('/System/Volumes/Preboot/Cryptexes/OS'))
-    external = [p for p in loaded-local if not any(p.is_relative_to(folder) for folder in system)]
+    if sys.platform == 'linux':
+        system = (Path('/usr/lib'), Path('/usr/lib64'), Path('/lib'), Path('/lib64'))
+    else:
+        system = (Path('/System/Library'), Path('/usr/lib'), Path('/System/Volumes/Preboot/Cryptexes/OS'))
+    prefix = embree_root()
+    embree = {p for p in loaded if p.is_relative_to(prefix) and p.name.startswith('libembree3')}
+    external = [p for p in loaded - local - embree if not system_python(p)
+                and not any(p.is_relative_to(folder) for folder in system)]
     assert not external, external
-    assert any(p.name == 'camera.dylib' for p in local)
-    assert any(p.name == 'libembree3.dylib' for p in local)
+    assert native_library(SIM/'work', 'camera') in local
+    assert embree, 'Expected Embree 3 from the configured runtime'
+    try:
+        face = font(32).getname()
+    except RuntimeError:
+        if sys.platform != 'linux':
+            raise
+        face = None
     print(json.dumps(dict(deformation=DEFORM, assets=len(assets), local_module_files=len(imported),
                           local_native_libraries=len(local), foreign_files=len(foreign)+len(external),
-                          dual_frames=len(frames), reset_identical=True, font=font(32).getname()),
+                          dual_frames=len(frames), reset_identical=True, font=face),
                      ensure_ascii=False, indent=2))
 
 

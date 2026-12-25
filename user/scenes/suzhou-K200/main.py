@@ -38,11 +38,12 @@ def arguments():
 
 
 def run(a):
+    from foundation.runtime import ffmpeg_dir
     env = os.environ.copy()
     for key in ('PYTHONPATH', 'PYTHONHOME', 'PYTHONOPTIMIZE'):
         env.pop(key, None)
     env.update(PYTHONNOUSERSITE='1', PYTHONUNBUFFERED='1', PYTHONHASHSEED='0')
-    env['PATH'] = os.pathsep.join([str(ROOT/'.runtime/ffmpeg/bin'), env['PATH']])
+    env['PATH'] = os.pathsep.join([str(ffmpeg_dir(ROOT)), env['PATH']])
     deform = a.cup_deformation or env.get('K200_CUP_DEFORMATION', str(CONFIG['cup_deformation']))
     if deform.lower() not in ('on','true','1','off','false','0'):
         raise SystemExit('无效的 K200_CUP_DEFORMATION 开关')

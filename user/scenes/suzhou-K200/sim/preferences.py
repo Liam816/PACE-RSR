@@ -111,13 +111,6 @@ def wants_kvdb(args):
 
 def prepare_head():
     """Build the head camera before starting a pool of rollout workers."""
-    import shutil
     import subprocess
     root = Path(__file__).resolve().parent
-    if shutil.which('xcrun') and subprocess.run(
-            ['xcrun', '--find', 'clang++'], capture_output=True).returncode == 0:
-        subprocess.run(['sh', 'photo/build.sh'], cwd=root, check=True)
-    else:
-        subprocess.run(['shasum','-a','256','-c','--quiet','photo/prebuilt.sha256'], cwd=root, check=True)
-        (root/'work/photo').mkdir(parents=True,exist_ok=True)
-        shutil.copy2(root.parent/'vendor/runtime/head-macos-arm64.dylib',root/'work/photo/head.dylib')
+    subprocess.run(['sh', 'photo/build.sh'], cwd=root, check=True)

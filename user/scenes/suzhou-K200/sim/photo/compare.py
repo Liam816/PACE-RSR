@@ -11,10 +11,11 @@ from PIL import Image, ImageDraw
 from capture23.compare import EVENTS
 from capture23.registration import N
 from capture23.source import BASE, SIM
+from foundation.runtime import ffmpeg_dir
 from fonts import font
 
 ROOT = SIM.parent
-FF = ROOT / '.runtime/ffmpeg/bin'
+FF = ffmpeg_dir(ROOT)
 CAPTURE = SIM / 'results/dec23'
 OUT = CAPTURE / 'photorealism'
 REAL = BASE / 'videos/observation.images.head/chunk-000/file-000.mp4'

@@ -1,0 +1,4 @@
+# CPython 3.11, Linux x86_64, glibc >= 2.28. Digests from PyPI wheel metadata.
+numpy==1.26.4 --hash=sha256:666dbfb6ec68962c033a450943ded891bed2d54e6755e35e5835d63f4f6931d5
+pyarrow==22.0.0 --hash=sha256:35ad0f0378c9359b3f297299c3309778bb03b8612f987399a0333a560b43862d
+lz4==4.4.5 --hash=sha256:75419bb1a559af00250b8f1360d508444e80ed4b26d9d40ec5b09fe7875cb989
