@@ -1,16 +1,18 @@
 # PACE-RSR · PSR
 
-PSR 是 PACE-RSR 的命令行简称。项目面向 Real2Sim2Real，把可复用的仿真组件与各工位的模型、数据和策略分开。首个用户场景是 [suzhou-K200](user/scenes/suzhou-K200/README.md)。
+PACE-RSR 是可复用的机器人仿真与数据生产框架，命令行简称 PSR。框架负责物理步进、渲染、采样、执行调度与校验。第一个完整业务场景是 [suzhou-K200](user/scenes/suzhou-K200/README.md)。
 
 **仅供内部使用。** 本仓库包含机器人 CAD、真实采集视频、人员影像和离线二进制包。完整仓库及其 Git 历史都应保持私有。运行仿真不会向真机下发命令。
 
 ## 第一次运行
 
-从仓库根目录执行。命令行需要 Python 3.9+，仿真使用随附的 CPython 3.13 离线包。当前离线包适用于 Apple Silicon 和 macOS 26+。首次启动会检查文件摘要、安装场景依赖并编译 CPU 相机，缺少编译器时使用预编译库。
+从仓库根目录执行。命令行需要 Python 3.9+。Apple Silicon、macOS 26+ 使用随附的 CPython 3.13 离线包。Linux x86-64 使用 CPython 3.11、C++17、FFmpeg 和带哈希的依赖锁。两个平台默认都使用 Embree。Linux 可单独启用 NVIDIA OptiX 渲染及 NVENC 编码，详见[部署和离线生产指南](foundation/production.md)。
 
 ```sh
 ./psr list
 ./psr show suzhou-K200
+./psr run suzhou-K200 setup
+./psr doctor suzhou-K200
 ./psr run suzhou-K200
 ```
 
@@ -27,6 +29,8 @@ PSR 是 PACE-RSR 的命令行简称。项目面向 Real2Sim2Real，把可复用�
 | 实时双相机 | `./psr run suzhou-K200 live -- --open` |
 | 采集一条 15 kg 转箱轨迹 | `./psr run suzhou-K200 rollout -- --seed 1 --entry diverse --data-only` |
 | [九种 RGB-D 实测箱体，主相机对齐和九宫格](user/scenes/suzhou-K200/docs/rgbd9.md) | `./psr run suzhou-K200 rgbd9` |
+| 10 种箱型各 20 条，只采物理和验证证据 | `./psr run suzhou-K200 tenpack -- --folder results/physics --no-kvdb --no-arm-paths` |
+| 单独录制已验收轨迹的双目视频 | `./psr run suzhou-K200 tenpack -- --render-from results/physics --folder results/sample --only 157 125 23 --no-kvdb` |
 | 全部原版复现任务 | `./psr run suzhou-K200 all` |
 
 `--` 之后的参数原样交给场景脚本，保留原入口的相对路径规则。K200 的 `--dataset` 相对场景根目录，rollout 的 `--output` 相对场景的 `sim/`。采集结果要看 `batch.json` 的 `passed` 和各条的 `success`。K200 新采集默认按批自动保存双相机 KVDB 和 3D 双臂轨迹图，分别可用 `--no-kvdb` 和 `--no-arm-paths` 单次跳过。KVDB 导出需要带 NumPy、PyArrow 和 LZ4 的 Python，详见[采集说明](user/scenes/suzhou-K200/docs/varied.md)。
@@ -37,7 +41,9 @@ PSR 是 PACE-RSR 的命令行简称。项目面向 Real2Sim2Real，把可复用�
 | --- | --- |
 | [foundation/scene.py](foundation/scene.py) | 读取场景清单，检查任务脚本和渲染参数，在独立进程中运行任务 |
 | [foundation/physics](foundation/physics) | MuJoCo 状态初始化、步进、控制序列回放、直线与径向限位 |
-| [foundation/rendering](foundation/rendering) | Embree CPU 光线追踪、MJCF 几何与蒙皮、透视与鱼眼光学、静态光路缓存 |
+| [foundation/rendering](foundation/rendering) | 渲染会话、Embree 和可选 OptiX 后端、MJCF 几何与蒙皮、透视与鱼眼光学 |
+| [foundation/settings.py](foundation/settings.py) 和 [execution](foundation/execution) | 本机执行配置、CPU 任务池、GPU 分配和续跑日志 |
+| [foundation/datasets](foundation/datasets) | 从物理步序列取得和视频时间戳一致的观测样本 |
 | [foundation/video.py](foundation/video.py) 和 [validation.py](foundation/validation.py) | 视频编码、轨迹检查与违规报告 |
 | [foundation/runtime](foundation/runtime) | 共享离线依赖、版本锁、文件摘要和原生库安装 |
 | [user/scenes/suzhou-K200](user/scenes/suzhou-K200) | URDF、工位与纸箱、吸盘接触、标定、任务控制、实采输入、专用着色和验收基准 |
@@ -72,7 +78,7 @@ PSR 是 PACE-RSR 的命令行简称。项目面向 Real2Sim2Real，把可复用�
 ./psr run suzhou-K200 setup
 scene=user/scenes/suzhou-K200
 PSR_LIBRARY_DIR="$scene/sim/work" "$scene/.venv/bin/python" -m unittest discover -s tests -v
-(cd "$scene/sim" && ../.venv/bin/python -m unittest constraints/test*.py turn_box/test*.py)
+(cd "$scene/sim" && ../.venv/bin/python -m unittest constraints/test*.py turn_box/test*.py rgbd9/test*.py tenpack/test*.py arm_paths/test*.py)
 ```
 
 命令行测试可单独用 `python3 -m unittest discover -s tests` 运行，缺少依赖时跳过原生测试。K200 的 [迁移验证](user/scenes/suzhou-K200/docs/psr-validation.md) 记录了回归范围和复查方法。

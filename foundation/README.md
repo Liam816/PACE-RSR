@@ -1,6 +1,6 @@
 # PSR 开发指南
 
-从仓库根目录运行 `./psr new my-arm`，然后执行 `./psr run my-arm`。首次运行会安装离线环境，用 MuJoCo 推进单摆并用 CPU 相机输出一张图。模板包含一个[模型](../templates/mjcf/sim/model.xml)、[入口](../templates/mjcf/sim/run.py)及[任务清单](../templates/mjcf/scene.json)。即使工作树中没有其他用户场景，这些命令也能运行。
+从仓库根目录运行 `./psr new my-arm`，然后执行 `./psr run my-arm`。首次运行会建立场景环境，用 MuJoCo 推进单摆并用 CPU 相机输出一张图。模板包含一个[模型](../templates/mjcf/sim/model.xml)、[入口](../templates/mjcf/sim/run.py)及[任务清单](../templates/mjcf/scene.json)。即使工作树中没有其他用户场景，这些命令也能运行。
 
 ## 添加任务
 
@@ -55,11 +55,23 @@ rgb = camera.frame(view, "front")
 - 低采样时可缓存至多三个命名视角。当前 Embree 后端以 `z=0` 解析地面代替平面几何。倾斜地板或高架台面请用有厚度的几何体或网格。相机需要读取运动学更新后的位姿。动态系统包含可动标记时，需同步复制其状态到渲染副本。
 - 检查规则在 [validation.py](validation.py) 定义。将 `Episode(model, data, events)` 交给 `RuleSet`，各检查函数返回报告并通过 `require` 标记违规。具体阈值、目标物和传感器命名归场景维护。
 
+## 接入渲染与生产
+
+`Renderer` 和 `Studio` 共同使用[渲染会话接口](rendering/api.py)。要增加一个后端，在可独立导入的模块中实现 `create_session(library_dir, device, wrist)`，返回具有资源生命周期、几何更新和成像方法的会话。通过 `foundation.rendering.registry.register(name, module)` 在创建相机前注册，通过 `Renderer(..., backend=name)` 使用。注册按进程生效，spawn 子进程也要加载注册模块。内置命令行后端由 [settings.py](settings.py) 显式校验。只使用通用相机时无需实现场景材质。若要复用深度与图层合成，按 `SurfaceSession` 提交 `SurfacePass`。GPU 建议为每个工作进程保留独立的会话，相机用完后调用 `close()` 或使用上下文管理器。
+
+场景决定成功条件、随机策略和数据格式。通用层提供以下函数。
+
+- `datasets.sample_steps(time, physics_hz=1000, fps=30)` 以整数运算找到曝光时刻之前最近的完整物理步。用同一组下标取得相机位姿、状态和动作。
+- `execution.run_tasks(fn, items, workers=n, stage="render", devices=execution.render_devices(), journal=path)` 负责调度，按输入顺序返回结果。工作函数需是模块级函数，任务入口使用 Python 的 main 守卫。返回值只传轻量元数据，视频、数组在 worker 内落盘。
+- `video.encoder_args` 提供 H.264 输出参数。写入临时文件、检查帧数、时间戳及数据校验和后再发布。只对可安全重试的 I/O 设置 `retries`。
+
+更多部署、诊断和恢复命令见[生产指南](production.md)。
+
 ## 依赖与编译
 
-[离线安装脚本](runtime/setup.sh) 在场景目录内创建独立环境。依赖由 [requirements.txt](runtime/requirements.txt) 与 [macOS arm64 锁文件](runtime/requirements-macos-arm64.lock) 固定。安装后该环境通过 `pace_rsr.pth` 加载工作树内的 foundation。迁移项目后请重新运行场景入口。
+[安装脚本](runtime/setup.sh) 在场景目录内创建独立环境。依赖由 [requirements.txt](runtime/requirements.txt) 及 [macOS arm64](runtime/requirements-macos-arm64.lock)、[Linux x86-64](runtime/requirements-linux-x86_64.lock) 锁文件固定。安装后该环境通过 `pace_rsr.pth` 加载工作树内的 foundation。迁移项目后请重新运行场景入口。
 
-已有适配依赖的 Python 环境可单独调用下面的编译命令。其中 Embree 3 来自 Mitsuba。其他平台需自行提供可用的原生依赖，随附安装包仅在 macOS 26+ arm64 验证。
+已有适配依赖的 Python 环境可单独调用下面的编译命令。其中 Embree 3 来自 Mitsuba。也可使用 PSR_EMBREE_ROOT 指定包含匹配头文件和动态库的 Embree 3 前缀。
 
 ```sh
 dir=user/scenes/my-arm

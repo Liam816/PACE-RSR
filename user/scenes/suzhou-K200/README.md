@@ -1,11 +1,11 @@
 # suzhou-K200 · 双臂转箱
 
-这是 [PACE-RSR](../../../README.md) 的首个用户场景，来源为 K200-Sim 的 `feature/photorealism` 分支，提交 `7c94cc3cab4362784012e5c7beca30b6e1b9ddd0`。以下脚本命令都在本目录执行。需要完整 PACE-RSR 工作树中的共享引擎和运行包。
+这是 [PACE-RSR](../../../README.md) 的首个完整业务场景，来源为 K200-Sim 的 `feature/photorealism` 分支，提交 `7c94cc3cab4362784012e5c7beca30b6e1b9ddd0`。以下脚本命令都在本目录执行。需要完整 PACE-RSR 工作树中的共享引擎和运行包。
 
 在 PACE-RSR 根目录运行 `./psr run suzhou-K200` 可生成 [6.5 秒四视角预览](sim/results/preview-reference.png)。用 [scene.json](scene.json) 定义任务和渲染偏好，用 [config/v1.json](config/v1.json) 设置工位与吸盘物理量。渲染配置保留 `reference` 时沿用各任务的原始采样设置。
 
 
-这一版将 0.600 m 工位的自由仿真、实拍配准、逐杯形变、相机渲染和六宫格合成放在同一个 Git 仓库。默认用随附模型和 12 月 23 日采集输入，从头生成场景、轨迹与视频。运行不需要原工程、个人目录、联网、Conda、Homebrew、Node 或助手会话。
+这一版将 0.600 m 工位的自由仿真、实拍配准、逐杯形变、相机渲染和六宫格合成放在同一个 Git 仓库。默认用随附模型和 12 月 23 日采集输入，从头生成场景、轨迹与视频。Mac 随附离线依赖。Linux 可以使用本地 wheel 目录或联网安装锁定的依赖。跨平台渲染、十箱批采和离线重渲见[生产指南](../../../foundation/production.md)。
 
 ## 头部主视角真实感分支
 
