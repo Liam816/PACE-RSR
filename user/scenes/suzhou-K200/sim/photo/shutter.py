@@ -5,7 +5,7 @@ import numpy as np
 from capture23.verify import project
 
 class Shutter:
-    def __init__(self, head):
+    def __init__(self, head, projection=project):
         # Derive the optical-flow proxy in scratch data. Only use these
         # velocities for the exposure integral, never for the reference pose.
         m=head.m
@@ -19,7 +19,7 @@ class Shutter:
             for j in range(2):
                 xyz[j]+=d.body(names[j]).xmat.reshape(3,3)[:,2]*.21
             positions.append(xyz)
-        pixels=project(np.array(positions))
+        pixels=projection(np.array(positions))
         self.motion=.235*np.gradient(pixels,axis=0) if len(pixels)>1 else np.zeros_like(pixels)
         self.which=np.full(len(head.studio.ids)+2,-1,np.int8)
         for k,g in enumerate(head.studio.ids):

@@ -13,6 +13,7 @@ import numpy as np
 
 from build import D
 from photo.engine import sha
+from photo import sensors
 from rollout.review import check_stream
 from . import kvdb
 from .batch import save
@@ -46,11 +47,16 @@ def prepare_cameras(folder, render_missing):
     if render_missing and not fish.exists():
         from .kvdb_fisheye import render_fisheye
         render_fisheye(folder,fish)
+    if head.exists():
+        info = sensors.check_signature(folder, 'top')
+        for name in ('scene.xml', 'trajectory.npz', head.name):
+            if info['sha256'][name] != sha(folder/name):
+                raise ValueError(f'Changed head source {folder/name}')
     provenance = fish.with_suffix('.json')
     if fish.exists() and not provenance.is_file():
         raise ValueError(f'Cannot verify cached video without {provenance}')
     if provenance.exists():
-        hashes = json.loads(provenance.read_text())['sha256']
+        hashes = sensors.check_signature(folder, 'fisheye_1')['sha256']
         for name in ('scene.xml', 'trajectory.npz', fish.name):
             if hashes[name] != sha(folder/name):
                 raise ValueError(f'Changed fisheye source {folder/name}')
@@ -148,8 +154,7 @@ def export(root, target, *, render_missing=False, expect=None):
             check_layout(group)
     def inspect(folder, row):
         return check_slot(folder, row), row['events']['return_start_i']
-    simulation = dict(source='K200',mass_kg=15,physics_hz=1000,
-                      cameras={'top':'photo.render.Camera','fisheye_1':'optics.Render(2,2)'})
+    simulation = dict(source='K200',mass_kg=15,physics_hz=1000)
     return publish(root, target, rows, task=TASK, simulation=simulation,
                    inspect=inspect, render_missing=render_missing)
 
@@ -185,7 +190,8 @@ def publish(root, target, rows, *, task, simulation, inspect, render_missing=Tru
                 meta = kvdb.metadata(root,dataset,cols)
             n = len(cols['joint_state'])
             streams.append((paths,n))
-            info.update(index=i,frames=n,trajectory_sha256=trajectory_hash,
+            info.update(alignment={k:sensors.signature(k, bool(row.get('scan'))) for k in paths},
+                        index=i,frames=n,trajectory_sha256=trajectory_hash,
                         camera_sha256={k:sha(v) for k,v in paths.items()})
             episodes.append(info)
             error = float(abs(cols['joint_state']-cols['act_joint_state']).max())
@@ -204,7 +210,8 @@ def publish(root, target, rows, *, task, simulation, inspect, render_missing=Tru
                     converted_episode_count=len(rows),
                     episode_index_map={str(i):i for i in range(len(rows))},
                     tasks={'0':task},episode_tasks={str(i):[task] for i in range(len(rows))},
-                    simulation=dict(simulation,episodes=episodes))
+                    simulation=dict(simulation,episodes=episodes,cameras=kvdb.CAMERAS,
+                                    visual_alignment=sensors.alignment()))
         meta['validation'].update(observed_max_joint_error_deg=errors,joint_warnings=warnings,
                                   passed=True,full_video_decode=True,video_payloads_verified=True)
         save(dataset/'conversion_meta.json',meta)

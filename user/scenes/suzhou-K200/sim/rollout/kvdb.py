@@ -9,6 +9,7 @@ import numpy as np
 
 from build import D, DT
 from photo.engine import sha
+from photo import sensors
 from turn_box import kvdb
 from turn_box.kvdb_dataset import verify_cache
 from turn_box.kvdb_fisheye import render_poses
@@ -81,7 +82,7 @@ def export(folder=OUT, target=None):
                     simulation=dict(source='K200 rollout-legacy', mass_kg=float(model.body('carton').mass[0]),
                                     physics_hz=round(1 / DT), sampling='nearest physics step',
                                     scene_sha256=sha(CELL), episodes=[info],
-                                    cameras={'top': 'photo.render.Camera', 'fisheye_1': 'optics.Render(2,2)'}))
+                                    cameras={k:sensors.signature(k) for k in sensors.CAMERAS}))
         meta['validation'].update(passed=True, full_video_decode=True, video_payloads_verified=True)
         (dataset / 'conversion_meta.json').write_text(json.dumps(meta, indent=2, allow_nan=False) + '\n')
         dataset.rename(target)

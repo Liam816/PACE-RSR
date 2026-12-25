@@ -4,7 +4,7 @@ from time import monotonic
 
 import cv2
 import numpy as np
-from photo.render import Camera
+from photo import sensors
 from .review import OUT, FF, FPS, check_stream
 
 
@@ -14,11 +14,8 @@ def render():
         q=f['qpos']
     # Exposure responds to coverage of the bright steel strip. No frame
     # alignment or recorded robot motion drives this simulated exposure.
-    demand=1.+.099*np.exp(-np.square((q[:,-6]-.54)/.235))
-    gain=demand.copy()
-    for i in range(1,len(q)):
-        gain[i]=.92*gain[i-1]+.08*demand[i]
-    cam=Camera(q,gain.__getitem__)
+    from .control import CELL
+    cam=sensors.camera('top', q, CELL, registered=True)
     tmp=OUT/'head.tmp.mp4'
     args=[str(FF/'ffmpeg'),'-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
           '-s','640x480','-framerate',str(FPS),'-i','-','-vf',

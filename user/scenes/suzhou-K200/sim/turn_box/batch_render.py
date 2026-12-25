@@ -9,10 +9,9 @@ import cv2
 import numpy as np
 
 from photo.engine import sha
-from photo.render import Camera
+from photo import sensors
 from rollout.review import FF, FPS, check_stream
 from .batch import OUT, save
-from .deck import empty_cell
 
 
 def render(folder,*,preview=None):
@@ -26,11 +25,7 @@ def render(folder,*,preview=None):
               'cup_force','vac_force','hit','yaw','tilt','supported','touch')}
     np.savez_compressed(folder/'observations.npz',tick=tick,pts=np.arange(n)/FPS,**obs)
     q=obs['qpos']
-    demand=1.+.099*np.exp(-np.square((q[:,-6]-.54)/.235))
-    gain=demand.copy()
-    for i in range(1,len(q)):
-        gain[i]=.92*gain[i-1]+.08*demand[i]
-    cam=Camera(q,gain.__getitem__,cell=empty_cell,xml=folder/'scene.xml')
+    cam=sensors.camera('top', q, folder/'scene.xml')
     indices=np.arange(n)
     prefix=""
     if preview is not None:
@@ -61,7 +56,7 @@ def render(folder,*,preview=None):
     if preview is not None:
         save(folder/'preview-video.json',dict(indices=indices,ticks=tick[indices],fps=FPS))
         return
-    save(folder/'video.json',dict(width=640,height=480,fps=FPS,frames=n,last_tick=int(tick[-1]),
+    save(folder/'video.json',dict(alignment=sensors.signature("top"),width=640,height=480,fps=FPS,frames=n,last_tick=int(tick[-1]),
         sha256={f:sha(folder/f) for f in ('trajectory.npz','observations.npz','scene.xml','head.mp4')}))
 
 

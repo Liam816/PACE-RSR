@@ -15,12 +15,12 @@ import mujoco as mj
 import numpy as np
 
 from build import AJ, D, DT, SOURCE
-from optics import Render
+from photo import sensors
 from .scene import MODELS
 
 PROFILE = D.parent / "config/marvin_v3"
 FPS = 30
-CAMERAS = {"top": "head", "fisheye_1": "front_fisheye"}
+CAMERAS = sensors.CAMERAS
 
 
 def label_python():
@@ -112,7 +112,7 @@ def telemetry(model, source, ticks, qpos):
 
 
 def render(model, qpos, work):
-    engine, d = Render(model, 2, 2, use_preferences=False), mj.MjData(model)
+    cameras = {k:sensors.camera(k, qpos, model, scan=sensors.is_scan(model)) for k in CAMERAS}
     with ExitStack() as stack:
         writers = {}
         for key in CAMERAS:
@@ -121,11 +121,9 @@ def render(model, qpos, work):
                    "-pix_fmt", "yuv420p", "-threads", "1", "-crf", "18", "-preset", "veryfast",
                    "-g", str(FPS), str(work / (key + ".mp4"))]
             writers[key] = stack.enter_context(subprocess.Popen(cmd, stdin=subprocess.PIPE))
-        for i, q in enumerate(qpos):
-            d.qpos[:] = q
-            mj.mj_forward(model, d)
-            for key, camera in CAMERAS.items():
-                writers[key].stdin.write(engine.frame(d, camera).tobytes())
+        for i in range(len(qpos)):
+            for key, camera in cameras.items():
+                writers[key].stdin.write(camera.image(i)[0].tobytes())
             if i % 200 == 0:
                 print(f"KVDB camera pairs {i+1}/{len(qpos)}", flush=True)
     for writer in writers.values():
@@ -209,6 +207,7 @@ def export(folder, python):
                         str(work / "columns.npz"), str(dataset / "label.pkl")], check=True)
         render(model, qpos, work)
         pack(work, dataset, len(ticks))
+        meta["simulation"] = dict(cameras={k:sensors.signature(k,sensors.is_scan(model)) for k in CAMERAS})
         meta["validation"].update(passed=True, full_video_decode=True)
         (dataset / "conversion_meta.json").write_text(json.dumps(meta, indent=2, allow_nan=False) + "\n")
         dataset.rename(target)

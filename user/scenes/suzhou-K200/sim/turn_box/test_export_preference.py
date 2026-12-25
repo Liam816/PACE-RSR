@@ -8,6 +8,7 @@ from zipfile import ZipFile
 from unittest.mock import patch
 
 from photo.engine import sha
+from photo import sensors
 from preferences import add_kvdb_option, auto_kvdb, wants_kvdb
 from . import kvdb
 from .kvdb_dataset import pack_dataset, prepare_cameras, publish
@@ -65,10 +66,21 @@ class ExportPreference(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Cannot verify'):
                 prepare_cameras(root, False)
             (root/'fisheye_1.json').write_text(json.dumps({'sha256':hashes}))
+            with self.assertRaisesRegex(ValueError, 'Stale camera'):
+                prepare_cameras(root, False)
+            (root/'fisheye_1.json').write_text(json.dumps(
+                dict(sha256=hashes,alignment=sensors.signature('fisheye_1'))))
             self.assertEqual(prepare_cameras(root,False)['fisheye_1'],root/names[-1])
             (root/'trajectory.npz').write_bytes(b'other')
             with self.assertRaises(ValueError):
                 prepare_cameras(root,False)
+
+    def test_alignment_covers_all_observations(self):
+        for key, name in kvdb.CAMERAS.items():
+            self.assertEqual(sensors.signature(key)['camera'], name)
+        with patch.dict(kvdb.CAMERAS, {'wrist': 'unknown'}):
+            with self.assertRaisesRegex(ValueError, 'Missing visual alignment'):
+                sensors.alignment()
 
     def test_transport_zip_keeps_dataset_directory_and_model(self):
         with tempfile.TemporaryDirectory() as tmp:

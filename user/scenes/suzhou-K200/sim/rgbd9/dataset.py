@@ -80,8 +80,7 @@ def export(root, *, full=True, target=None):
                 check['max_abs_qpos_error'] > 1e-9):
             raise ValueError(f'Unverified dynamics for slot {i}')
     sim = dict(source='K200 RGB-D', task_type='label_turn_square' if full else 'pickup_only',
-               mass_kg=15, mass_assumed=True, physics_hz=1000,
-               cameras={'top':'rgbd9.render.ScanCamera','fisheye_1':'optics.Render(2,2)'})
+               mass_kg=15, mass_assumed=True, physics_hz=1000)
     if full:
         sim['initial_poses'] = audit['distribution']
         sim['diverse_comparison'] = audit['diverse_comparison']

@@ -78,8 +78,7 @@ def claim(folder):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return False
-        if not (folder / "fisheye_1.json").is_file():
-            camera(folder)
+        camera(folder)
         return True
 
 
@@ -92,20 +91,22 @@ def main():
     args = p.parse_args()
     root = args.root.resolve()
     slots = args.only or range(1, 201)
-    failed = set()
+    failed, done = set(), set()
     while True:
         if args.original:
             install(root, args.original)
         waiting = 0
         for k in slots:
             folder = root / f"{k:02d}"
-            if k in failed or (folder / "fisheye_1.json").exists():
+            if k in failed or k in done:
                 continue
             if not (folder / "summary.json").exists():
                 waiting += 1
                 continue
             try:
-                if not claim(folder):
+                if claim(folder):
+                    done.add(k)
+                else:
                     waiting += 1
             except (
                 ValueError,

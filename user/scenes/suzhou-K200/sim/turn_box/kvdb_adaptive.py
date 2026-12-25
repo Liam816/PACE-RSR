@@ -49,8 +49,7 @@ def export(root):
     if len(masses) != 1:
         raise ValueError('Inconsistent carton mass in legacy batch')
     simulation = dict(source='K200 multi-label turn_box', mass_kg=masses.pop(),
-                      physics_hz=round(1 / DT), adaptive=batch['adaptive'], paired='starts' in batch,
-                      cameras={'top': 'photo.render.Camera', 'fisheye_1': 'optics.Render(2,2)'})
+                      physics_hz=round(1 / DT), adaptive=batch['adaptive'], paired='starts' in batch)
     target = D / 'results/kvdb' / f'marvin_{root.name}_kvdb'
     return kvdb_dataset.publish(root, target, rows, task=TASK, simulation=simulation, inspect=inspect)
 

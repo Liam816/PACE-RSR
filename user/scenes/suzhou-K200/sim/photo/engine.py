@@ -26,8 +26,9 @@ def validate():
             raise ValueError(f'v1.0 input differs: {path.name}')
 
 class Head:
+    sensor_name = 'head'
     def __init__(self, qpos=None, *, xml=XML):
-        self.m=m=mj.MjModel.from_xml_path(str(xml))
+        self.m=m=xml if isinstance(xml, mj.MjModel) else mj.MjModel.from_xml_path(str(xml))
         self.d=mj.MjData(m)
         self.studio=Studio(m,environment_blur=2.)
         self.fn=C.CDLL(str(WORK/'head.dylib'))
@@ -45,9 +46,9 @@ class Head:
         self.q.flags.writeable=False
         self.link=m.body('Link5_R').id
         self.parts=np.flatnonzero(m.geom_bodyid[self.studio.ids]==self.link)
-        p,r=sensor('head')
+        p,r=sensor(self.sensor_name)
         self.eye=float32(p)
-        self.direction=float32(lens(MODELS['head'],1).reshape(*VOLUME,3) @ r.T)
+        self.direction=float32(lens(MODELS[self.sensor_name],1).reshape(*VOLUME,3) @ r.T)
         self.axes=r
     def pose(self,i):
         m,d,s=self.m,self.d,self.studio

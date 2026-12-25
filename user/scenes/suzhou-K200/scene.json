@@ -3,6 +3,7 @@
   "default_task": "preview",
   "rollout": {
     "auto_kvdb": true,
+    "visual_alignment": "dec23",
     "auto_arm_paths": true
   },
   "tasks": {

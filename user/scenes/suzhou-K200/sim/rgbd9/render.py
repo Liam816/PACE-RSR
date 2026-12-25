@@ -9,6 +9,7 @@ from time import monotonic
 import cv2
 import numpy as np
 
+from photo import sensors
 from photo.engine import Vec, ptr, float32, sha, SIM
 from rollout.review import FF, FPS, check_stream
 from turn_box.deck import empty_cell
@@ -17,14 +18,8 @@ from . import assets
 from .align import Instrumented, PROFILE, adjust, response
 
 
-class ScanCamera(Instrumented):
-    def __init__(self, q, xml):
-        # Same exposure controller as turn_box.batch_render, on the true clock.
-        gain = 1. + .099*np.exp(-np.square((q[:, -6]-.54)/.235))
-        for i in range(1, len(gain)):
-            gain[i] = .92*gain[i-1]+.08*gain[i]
-        super().__init__(q, gain.__getitem__, cell=empty_cell, xml=xml)
-        self.lut = response(json.loads(PROFILE.read_text())['rgb_offsets'])
+class ScanSurface:
+    def setup_scan(self):
         self.half = float32(self.m.geom('carton_collision').size)
         self.scan = C.CDLL(str(SIM/'work/rgbd9/sensor.dylib')).scanPass
         self.scan.argtypes = [Vec]*13
@@ -40,6 +35,17 @@ class ScanCamera(Instrumented):
 
     def trace(self, inputs):
         self.scan(self.studio.scene, *map(ptr, inputs), ptr(self.half))
+
+
+class ScanCamera(ScanSurface, Instrumented):
+    def __init__(self, q, xml):
+        # Same exposure controller as turn_box.batch_render, on the true clock.
+        gain = 1. + .099*np.exp(-np.square((q[:, -6]-.54)/.235))
+        for i in range(1, len(gain)):
+            gain[i] = .92*gain[i-1]+.08*gain[i]
+        super().__init__(q, gain.__getitem__, cell=empty_cell, xml=xml)
+        self.lut = response(json.loads(PROFILE.read_text())['rgb_offsets'])
+        self.setup_scan()
 
     def image(self, i):
         rgb, mask = super().image(i)
@@ -63,7 +69,7 @@ def render(folder):
             array = a[key]
             if array.ndim and len(array) == len(t):
                 obs[key] = array[tick]
-    cam = ScanCamera(obs['qpos'], model)
+    cam = sensors.camera('top', obs['qpos'], model, scan=True)
     scan_index = summary['scan']['index']
     np.testing.assert_allclose(cam.half, assets.half(scan_index), atol=1e-7)
     tmp = folder/'head.tmp.mp4'
@@ -93,7 +99,7 @@ def render(folder):
     np.savez_compressed(folder/'observations.npz', tick=tick, pts=np.arange(n)/FPS,
                         visible_carton_px=counts, carton_xywh=bounds, **obs)
     tmp.replace(folder/'head.mp4')
-    info = dict(camera='head', width=640, height=480, fps=FPS, frames=n,
+    info = dict(alignment=sensors.signature('top', True), camera='head', width=640, height=480, fps=FPS, frames=n,
                 last_tick=int(tick[-1]), min_visible_carton_px=min(counts),
                 scan=assets.meta(scan_index), profile_sha256=sha(PROFILE),
                 sha256={p:sha(folder/p) for p in (

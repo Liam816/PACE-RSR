@@ -9,10 +9,10 @@ import cv2
 import mujoco as mj
 import numpy as np
 
-from optics import Render
+from photo import sensors
 from photo.engine import sha
 from rollout.review import FF, check_stream
-from .kvdb import CAMERAS, FPS, sample_steps
+from .kvdb import FPS, sample_steps
 
 
 def render_fisheye(folder, dest):
@@ -33,7 +33,8 @@ def render_fisheye(folder, dest):
     render_poses(model, qpos, dest)
     hashes = {name: sha(folder/name) for name in ('scene.xml', 'trajectory.npz')}
     hashes[dest.name] = sha(dest)
-    dest.with_suffix('.json').write_text(json.dumps(dict(frames=len(ticks), sha256=hashes),
+    dest.with_suffix('.json').write_text(json.dumps(dict(frames=len(ticks), sha256=hashes,
+        alignment=sensors.signature('fisheye_1', sensors.is_scan(model))),
                                                    indent=2)+'\n')
     return dest
 
@@ -48,8 +49,7 @@ def render_poses(model, qpos, dest):
         raise ValueError(f"Invalid poses in {folder}")
     cv2.setNumThreads(1)
 
-    engine = Render(model, 2, 2, use_preferences=False)
-    data = mj.MjData(model)
+    engine = sensors.camera('fisheye_1', qpos, model, scan=sensors.is_scan(model))
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as work:
         path = Path(work) / "fisheye_1.mp4"
@@ -62,10 +62,8 @@ def render_poses(model, qpos, dest):
                    "-movie_timescale", "90000", str(path)]
         start = monotonic()
         with subprocess.Popen(command, stdin=subprocess.PIPE) as enc:
-            for i, q in enumerate(qpos, 1):
-                data.qpos[:] = q
-                mj.mj_forward(model, data)
-                frame = engine.frame(data, CAMERAS["fisheye_1"])
+            for i in range(1, len(qpos)+1):
+                frame, _ = engine.image(i-1)
                 enc.stdin.write(frame.tobytes())
                 if i % 300 == 0 or i == len(qpos):
                     print(f"{folder.name} fisheye {i}/{len(qpos)}  {monotonic()-start:.1f} s",

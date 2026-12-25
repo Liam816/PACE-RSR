@@ -2,6 +2,8 @@
 
 from zipfile import ZipFile
 
+from photo import sensors
+from photo.engine import sha
 from rgbd9 import dataset
 from turn_box import kvdb_dataset, parcel
 
@@ -53,10 +55,6 @@ def export(root, target):
         "mass_kg": 15,
         "mass_assumed": True,
         "physics_hz": 1000,
-        "cameras": {
-            "top": "rgbd9.render.ScanCamera / photo.render.Camera",
-            "fisheye_1": "optics.Render(2,2)",
-        },
         "initial_poses": {k: v for k, v in stats.items() if k != "episodes"},
     }
     if not target.exists():
@@ -70,9 +68,15 @@ def export(root, target):
             render_missing=False,
         )
     meta = report.load(target / "conversion_meta.json")
+    if meta["simulation"].get("visual_alignment") != sensors.alignment():
+        raise ValueError(f"Different camera profile at {target}")
     episodes = meta["simulation"]["episodes"]
     for k, item in enumerate(episodes, 1):
         folder = root / f"{k:02d}"
+        if any(item["alignment"][key] != sensors.check_signature(folder, key)["alignment"]
+               or sha(path) != item["camera_sha256"][key]
+               for key, path in kvdb_dataset.prepare_cameras(folder, False).items()):
+            raise ValueError(f"Camera payload changed: {folder}")
         if (
             item["trajectory_sha256"]
             != report.load(folder / "video.json")["sha256"]["trajectory.npz"]

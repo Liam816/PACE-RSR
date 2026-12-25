@@ -24,17 +24,19 @@ class Camera(Head):
 
         self.fn.photoPass.argtypes=[Vec]*12
         self.fn.photoPass.restype=None
-        self.grid=float32(lens(MODELS['head'],4)@self.axes.T)
+        self.grid=float32(lens(MODELS[self.sensor_name],4)@self.axes.T)
         self.materials=np.int32([finish(self.m.geom(k).name) for k in self.studio.ids]+[7])
-        self.plate,self.table=cell()
-        self.hose=Hose(self.m)
+        self.plate,self.table=cell() if cell else self.background()
+        self.hose=Hose(self.m) if self.sensor_name=='head' else None
         self.seams=Seams(self)
-        self.shutter=Shutter(self)
+        self.shutter=Shutter(self, **self.shutter_options())
         self.fg=np.empty((*VOLUME,4),'f')
         self.delta=np.empty_like(self.plate)
         self.shade=np.empty(VOLUME,'f')
         self.kernel=np.ones((3,3),'B')
         self.noise=np.random.default_rng(147).normal(0,.75,VOLUME).astype('f')
+    def shutter_options(self):
+        return {}
     def trace(self,inputs):
         """Trace this scene's moving surfaces into the compositing buffers."""
         self.fn.photoPass(self.studio.scene,*map(ptr,inputs))
@@ -57,7 +59,8 @@ class Camera(Head):
         im*=float(self.gain(i))
         im=np.clip(im,0,255,out=im).astype('uint8')
         im=self.seams.apply(im,idx,dist)
-        im=self.hose.apply(self.d,im,np.minimum(dist,self.table[:,:,0]))
+        if self.hose is not None:
+            im=self.hose.apply(self.d,im,np.minimum(dist,self.table[:,:,0]))
         # Apply lens transfer and ISP to new geometry only. The fixed radiance
         # plate already passed through the real sensor once.
         blur=cv2.GaussianBlur(im,(5,5),.655)
