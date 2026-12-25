@@ -21,8 +21,8 @@ def main():
     engine = MuJoCoEngine(model)
     engine.advance(args.steps)
     mj.mj_forward(model, engine.data)
-    camera = Renderer(model, library_dir=SIM / "work", **scene.rendering())
-    frame = camera.frame(engine.data, "front")
+    with Renderer(model, library_dir=SIM / "work", **scene.rendering()) as camera:
+        frame = camera.frame(engine.data, "front")
     path = SIM / "results" / f"preview-{scene.profile()}.png"
     path.parent.mkdir(exist_ok=True)
     Image.fromarray(frame).save(path)

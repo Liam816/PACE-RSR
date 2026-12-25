@@ -13,14 +13,17 @@ from foundation.video import encoder_args
 from photo import sensors
 from rollout.review import FF, FPS, check_stream
 from .batch import OUT, save
+from .kvdb import sample_steps
 
 
 def render(folder,*,preview=None):
     print('Rendering',folder.name,flush=True)
     info=json.loads((folder/'summary.json').read_text())
     n=max(1,round(info['duration_s']*FPS))
-    tick=np.arange(n)*round(1/info['dt'])//FPS
     with np.load(folder/'trajectory.npz',allow_pickle=False) as data:
+        tick = sample_steps(data['time'])
+        if len(tick) != n:
+            raise ValueError(f'Head video duration disagrees with the trajectory in {folder}')
         obs={key:data[key][tick] for key in
              ('time','qpos','qvel','ctrl','valves','compression','lateral','sealed',
               'cup_force','vac_force','hit','yaw','tilt','supported','touch')}
@@ -43,7 +46,7 @@ def render(folder,*,preview=None):
           '-color_range','tv','-color_primaries','bt709','-color_trc','bt709',
           '-movflags','+faststart','-movie_timescale','90000',str(tmp)]
     start=monotonic()
-    with subprocess.Popen(args,stdin=subprocess.PIPE) as enc:
+    with cam, subprocess.Popen(args,stdin=subprocess.PIPE) as enc:
         for i in range(n):
             rgb,_=cam.image(int(indices[i]))
             enc.stdin.write(rgb.tobytes())

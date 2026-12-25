@@ -79,7 +79,7 @@ def render(folder):
             '-movflags','+faststart','-movie_timescale','90000',str(tmp)]
     bounds = []
     counts = []
-    with subprocess.Popen(args, stdin=subprocess.PIPE) as enc:
+    with cam, subprocess.Popen(args, stdin=subprocess.PIPE) as enc:
         for i in range(n):
             rgb, _ = cam.image(i)
             pixels = np.uint8(cam.tags == 8)

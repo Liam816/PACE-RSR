@@ -52,7 +52,7 @@ def render_poses(model, qpos, dest):
 
     engine = sensors.camera('fisheye_1', qpos, model, scan=sensors.is_scan(model))
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=dest.parent) as work:
+    with engine, tempfile.TemporaryDirectory(dir=dest.parent) as work:
         path = Path(work) / "fisheye_1.mp4"
         command = [str(FF / "ffmpeg"), "-v", "error", "-xerror", "-f", "rawvideo",
                    "-pix_fmt", "rgb24", "-s", "640x480", "-framerate", str(FPS), "-i", "-",

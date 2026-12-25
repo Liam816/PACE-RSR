@@ -54,6 +54,12 @@ class Head:
         if bind:
             bind(role, native_library(folder, library), symbol, arity)
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
     def close(self):
         self.studio.close()
 

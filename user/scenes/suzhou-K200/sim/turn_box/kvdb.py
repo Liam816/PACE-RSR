@@ -109,9 +109,10 @@ def telemetry(model, source, ticks, qpos):
 
 
 def render(model, qpos, work):
-    cameras = {k:sensors.camera(k, qpos, model, scan=sensors.is_scan(model)) for k in CAMERAS}
     ff = ffmpeg_dir(D.parent) / "ffmpeg"
     with ExitStack() as stack:
+        cameras = {k: stack.enter_context(sensors.camera(k, qpos, model, scan=sensors.is_scan(model)))
+                   for k in CAMERAS}
         writers = {}
         for key in CAMERAS:
             cmd = [str(ff), "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",

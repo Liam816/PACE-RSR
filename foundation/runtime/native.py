@@ -57,7 +57,9 @@ def embree_flags(prefix: Path, output: Path) -> list[str]:
 def compile_library(source: Path, output: Path, name: str, *, wrist: bool = False) -> Path:
     target = native_library(output, name)
     target.parent.mkdir(exist_ok=True, parents=True)
-    options = ["-dynamiclib", "-install_name", "@rpath/" + target.name] if sys.platform == "darwin" else ["-fPIC", "-shared", "-pthread"]
+    # A random staging path in LC_ID_DYLIB would invalidate identical renders.
+    options = (["-dynamiclib", "-install_name", "@rpath/" + target.name]
+               if sys.platform == "darwin" else ["-fPIC", "-shared", "-pthread"])
     if wrist:
         options.append("-DPSR_WRIST")
     flags = embree_flags(embree_root(), target.parent)

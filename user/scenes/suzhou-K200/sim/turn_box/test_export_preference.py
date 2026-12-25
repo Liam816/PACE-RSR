@@ -82,6 +82,25 @@ class ExportPreference(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Missing visual alignment'):
                 sensors.alignment()
 
+    def test_resume_identity_includes_renderer_and_encoding_but_not_gpu_ordinal(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(kvdb.os.environ, {
+                'PSR_BACKEND': 'optix', 'PSR_DEVICE': '1', 'PSR_ENCODER_THREADS': '2',
+                'PSR_ENCODER': 'x264'}):
+            work = Path(tmp)/'work'
+            work.mkdir()
+            for name in ('psr_optix.so', 'psr_optix.ptx'):
+                (work/name).write_bytes(b'v1')
+            with patch.object(sensors, 'SIM', Path(tmp)):
+                original = sensors._implementation(False)
+                kvdb.os.environ['PSR_DEVICE'] = '7'
+                self.assertEqual(original, sensors._implementation(False))
+                (work/'psr_optix.ptx').write_bytes(b'updated')
+                self.assertNotEqual(original, sensors._implementation(False))
+            with patch.object(sensors, '_implementation', return_value=original):
+                before = sensors.signature('top')
+                kvdb.os.environ['PSR_ENCODER_THREADS'] = '1'
+                self.assertNotEqual(before, sensors.signature('top'))
+
     def test_transport_zip_keeps_dataset_directory_and_model(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
