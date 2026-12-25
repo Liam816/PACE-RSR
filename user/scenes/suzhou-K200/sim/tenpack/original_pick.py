@@ -140,8 +140,7 @@ class SealedSweep(cv.SingleLabel):
         require(abs(q[e["off_i"], -6] - 0.47) < 0.13, "not near centre before release")
         bounds = footprint(q, *deck_bounds(m), self.overhang_limit_m)
         require(bounds["minimum_margin_mm"] >= 1000 * TABLE_RESERVE_M, "insufficient deck reserve")
-        yaw = (a["yaw"][-1] - self.target_yaw_deg + 90) % 180 - 90
-        require(abs(yaw) < self.angle_tolerance_deg, f"final yaw {yaw:.3f} deg")
+        final = self.final_pose(episode)
         require(a["tilt"].max() < 0.15 and a["supported"][-1], "carton tilted or unsupported")
         require(
             np.max(abs(q[-round(1 / episode.dt) :, -7:] - q[-1, -7:])) < 0.0001, "unstable finish"
@@ -158,7 +157,7 @@ class SealedSweep(cv.SingleLabel):
             approach_mm=1000 * (x[0] - x[-1]),
             **travel,
             side_approach_mm=1000 * (x[e["push_i"]] - x[-1]),
-            final_yaw_deg=yaw,
+            **final,
         )
 
 

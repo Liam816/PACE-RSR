@@ -77,6 +77,8 @@ def export(root, target):
     episodes = meta["simulation"]["episodes"]
     for k, item in enumerate(episodes, 1):
         folder = root / f"{k:02d}"
+        if item.get("final_alignment") != rows[k-1]["events"].get("final_alignment"):
+            raise ValueError(f"Different final alignment settings: {folder}")
         if any(item["alignment"][key] != sensors.check_signature(folder, key)["alignment"]
                or sha(path) != item["camera_sha256"][key]
                for key, path in kvdb_dataset.prepare_cameras(folder, False).items()):

@@ -28,6 +28,19 @@ def _mesh(face):
     return 'turn_box/parcel15/' + FACES[face][0] + '.msh'
 
 
+def target(face):
+    """World Y and yaw that orient the specified label toward the robot."""
+    return (.482 if face == '-Y' else .477), {'+X':180., '-X':0., '+Y':90., '-Y':-90.}[face]
+
+
+def alignment_error(q, face):
+    """Signed Y and world heading errors. A half turn exposes the opposite face."""
+    center, heading = target(face)
+    w,x,y,z = q[-4:]
+    yaw = np.degrees(np.arctan2(2*(w*z+x*y), 1.-2*(y*y+z*z)))
+    return float(q[-6]-center), float((yaw-heading+180.)%360.-180.)
+
+
 def label(face):
     """Label metadata in carton coordinates for vision.quad and visibility."""
     v = _points(_mesh(face))

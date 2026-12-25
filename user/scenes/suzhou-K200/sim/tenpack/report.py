@@ -9,10 +9,11 @@ import numpy as np
 
 from build import AJ
 from photo.engine import sha
+from preferences import final_alignment, LEGACY_ALIGNMENT
 from turn_box import dynamics
 from rgbd9 import assets, full, infeed, labels, sequence
 from rgbd9.mosaic import BOXES
-from turn_box import scene
+from turn_box import parcel, scene
 from turn_box.batch import save
 
 from . import original
@@ -39,28 +40,28 @@ def verify(folder, force=False):
         if force or not check.exists():
             full.replay((i, folder.parent, None), slot=slot)
         replay = load(check)
-        if not replay["success"] or replay["max_abs_qpos_error"] > 1.0e-9:
+        limits = row["events"].get("final_alignment")
+        if (not replay["success"] or replay["max_abs_qpos_error"] > 1.0e-9
+                or replay.get("final_alignment") != limits):
             raise ValueError(f"Failed physics replay {folder}")
         seq = load(folder / "sequence.json")
-        if not seq["passed"] or seq["trajectory_sha256"] != sha(folder / "trajectory.npz"):
+        if (not seq["passed"] or seq["trajectory_sha256"] != sha(folder / "trajectory.npz")
+                or seq.get("final_alignment") != limits):
             raise ValueError(f"Invalid sequence for {folder}")
         optical = folder / "label.json"
         if force or not optical.is_file():
             labels.verify(i, folder=folder)
         observed = load(optical)
-        if (
-            not observed["passed"]
-            or observed["accepted_frames"] != 6
-            or observed["target"] != row["label"]
-            or observed["index"] != i
-        ):
+        if not labels.verified(observed, row):
             raise ValueError(f"Invalid head label for {folder}")
     else:
         if force or not check.exists():
             original.replay(folder)
         original.check_slot(folder, row)
+        replay = load(check)
         if (
-            load(check)["max_qpos_error"] > 1.0e-9
+            replay["max_qpos_error"] > 1.0e-9
+            or replay.get("final_alignment") != row["events"].get("final_alignment")
             or not original.presentation(folder, row)["passed"]
         ):
             raise ValueError(f"Failed reference replay {folder}")
@@ -90,7 +91,11 @@ def metrics(folder, row):
             ]
         )
         margin = row["min_collision_margin_mm"] if i else row["table"]["minimum_margin_mm"]
-        error = row["end_face_angle_deg"] if i else row["checks"]["carton"]["final_yaw_deg"]
+        dy, error = (labels.alignment_errors(i, *end, row["label_face"]) if i
+                     else parcel.alignment_error(q[-1], row["label_face"]))
+        limits = final_alignment(ev) if "final_alignment" in ev else LEGACY_ALIGNMENT
+        if not limits.accepts(dy, error):
+            raise ValueError(f"Carton outside centering tolerance in {folder}")
         if (
             not original.valid(feed)
             or not np.isfinite(q).all()
@@ -130,6 +135,7 @@ def metrics(folder, row):
             min_seals=int(seals.min()),
             min_margin_mm=margin,
             peak_utilization=row["peak_powered_utilization"],
+            final_center_error_mm=1000 * dy,
             yaw_error_deg=error,
             duration_s=(len(q) - 1) / 1000,
             action_sha256=hashlib.sha256(np.ascontiguousarray(ctrl)).hexdigest(),
@@ -195,6 +201,7 @@ def distribution(records, final=True):
         else None,
         "min_margin_mm": min(m["min_margin_mm"] for m in records),
         "min_seals": min(m["min_seals"] for m in records),
+        "max_final_center_error_mm": max(abs(m["final_center_error_mm"]) for m in records),
         "max_yaw_error_deg": max(abs(m["yaw_error_deg"]) for m in records),
         "duration_s": sum(m["duration_s"] for m in records),
     }

@@ -11,6 +11,7 @@ from scipy.spatial.transform import Rotation
 from build import HALF
 from capture23.registration import sensor
 from fonts import font
+from preferences import final_alignment
 from . import parcel, scene
 from .batch import save
 from .setups import Setup, check_layout
@@ -34,6 +35,11 @@ def series(slot):
         seals=int(saved['sealed'][i,1].sum())
     if len(q)!=r['samples'] or not np.allclose(q[0],Start(**r['start']).pose,rtol=0,atol=1e-8):
         raise ValueError(f'Unmatched initial pose in {slot}')
+    if r['success'] and 'final_alignment' in r['events']:
+        limits = final_alignment(r['events'])
+        if not all(limits.accepts(*parcel.alignment_error(q[t], r['label_face']))
+                   for t in (r['events']['lock_i'], -1)):
+            raise ValueError(f'Invalid carton alignment in {slot}')
     R=Rotation.from_quat(np.roll(q[:,3:],-1,axis=1)).as_matrix()
     names=list(parcel.FACES)
     basis=np.array([parcel.FACES[f][1] for f in names],float)

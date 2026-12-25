@@ -7,8 +7,10 @@ import numpy as np
 
 from build import D
 from photo.engine import sha
+from preferences import final_alignment
 from turn_box import dynamics
 from turn_box.kvdb_dataset import publish
+from . import labels
 from .assets import IDS, meta
 
 FULL = D / 'results/rgbd9-band'
@@ -44,14 +46,14 @@ def inspect_scan(folder, row, full):
     if full:
         if row['task'] != 'dual_arm_turn_and_center':
             raise ValueError(f'Expected a full dual-arm task in {folder}')
-        for name in ('label.json','label-video.json'):
+        if 'final_alignment' in ev:
+            info['final_alignment'] = final_alignment(ev).snapshot()
+        for name, recorded in (('label.json', False), ('label-video.json', True)):
             label = load(folder/name)
-            if not label['passed'] or label['index'] != i or label['accepted_frames'] != 6:
+            if not labels.verified(label, row, video=recorded):
                 raise ValueError(f'Unverified label {folder/name}')
         from .infeed import describe
         from .sequence import metric_pose
-        if label['target'] != row['label'] or row['label_face'] != label['target']['face']:
-            raise ValueError(f'Incorrect panel for {folder}')
         info.update(label=label['target'], final=label['final'], seed=row['seed'],
                     label_face=row['label_face'], infeed=describe(i,*metric_pose(np.asarray(row['initial_pose']))),
                     initial_pose=row['initial_pose'], final_pose=row['final_pose'],
@@ -75,6 +77,7 @@ def export(root, *, full=True, target=None):
             raise ValueError('Full task or position diversity validation failed')
         for row, sequence in zip(batch['episodes'],audit['episodes'],strict=True):
             if (sequence['trajectory_sha256'] != row['sha256']['trajectory.npz'] or
+                    sequence.get('final_alignment') != row['events'].get('final_alignment') or
                     sequence['events'] != row['events'] or not sequence['passed']):
                 raise ValueError('The sequence report belongs to another rollout')
     for i, (row, check) in enumerate(zip(batch['episodes'], replay['episodes'], strict=True), 1):

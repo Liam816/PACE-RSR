@@ -9,7 +9,8 @@ import cv2
 from rgbd9 import full, labels, render, dataset
 from turn_box import kvdb_dataset, kvdb_fisheye, dynamics
 from turn_box.batch import save
-from preferences import write_arm_paths, wants_kvdb, add_kvdb_option, add_arm_paths_option
+from preferences import (final_alignment, write_arm_paths, wants_kvdb, add_kvdb_option,
+                         add_arm_paths_option)
 from . import collect
 
 
@@ -78,6 +79,7 @@ def main():
     root = args.folder.resolve()
     if root.parent != collect.ROOT.parent or len(set(args.slots)) != len(args.slots):
         parser.error('Use a new results subdirectory and distinct scan slots')
+    limits = final_alignment().snapshot()
     if not args.resume:
         root.mkdir(exist_ok=False)
         tasks = [(args.source.resolve(),root,j,k,not args.open_loop)
@@ -85,9 +87,10 @@ def main():
         with ProcessPoolExecutor(args.jobs) as pool:
             logs = list(pool.map(run,tasks))
         save(root/'trials.json',dict(slots=args.slots,feedback=not args.open_loop,
-             passed=sum(r['success'] for r in logs),total=len(logs),trials=logs))
+             final_alignment=limits,passed=sum(r['success'] for r in logs),total=len(logs),trials=logs))
     trials = load(root/'trials.json')
-    if trials['slots']!=args.slots or trials['feedback']==args.open_loop:
+    if (trials['slots']!=args.slots or trials['feedback']==args.open_loop
+            or trials.get('final_alignment') != limits):
         raise ValueError('Mismatched pilot settings')
     if args.compare_only:
         return
@@ -96,6 +99,8 @@ def main():
     folders = [root/f'{n:02d}' for n in range(1,4)]
     with ProcessPoolExecutor(args.jobs) as pool:
         rows = list(pool.map(verify,folders))
+    if any(r['events'].get('final_alignment') != limits for r in rows):
+        raise ValueError('Mismatched centering tolerances')
     save(root/'batch.json',dict(episodes=rows,passed=True,total=len(rows)))
     with ProcessPoolExecutor(args.jobs) as pool:
         list(pool.map(cameras,folders))
@@ -113,6 +118,8 @@ def main():
         meta=load(target/'conversion_meta.json')
         episodes=meta['simulation']['episodes']
         for folder,item in zip(folders,episodes,strict=True):
+            if item['events'].get('final_alignment') != limits:
+                raise ValueError('Mismatched KVDB centering tolerances')
             paths=kvdb_dataset.prepare_cameras(folder,False)
             if (item['camera_sha256'] != {k:render.sha(p) for k,p in paths.items()} or
                     item['trajectory_sha256']!=render.sha(folder/'trajectory.npz')):

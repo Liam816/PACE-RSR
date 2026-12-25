@@ -18,6 +18,7 @@ from scipy.spatial.transform import Rotation
 from build import TABLE
 from capture23.registration import sensor
 from onboard import pose
+from preferences import final_alignment
 from turn_box import vision
 from . import assets, panels
 from .panels import normal
@@ -97,6 +98,11 @@ def center_y(i, x=1.36, yaw=90., face='+Y'):
     return brentq(lambda y: _center(t, points+[x, y, z])-319.5, .43, .54)
 
 
+def alignment_errors(i, x, y, yaw, face):
+    """World Y residual (m) at the observed orientation and signed yaw error (deg)."""
+    return float(y-center_y(i, x, yaw, face)), float((yaw-panels.YAW[face]+180.)%360.-180.)
+
+
 def _surface(i, points_uv):
     """Barycentrically interpolate each annotation on the actual GLB triangles."""
     v, uv, tri = _mesh(i)
@@ -162,7 +168,18 @@ def _reference(i):
     return _rect(gray, QUADS[i-1])
 
 
-def measure(i, m, d, rgb, face='+Y'):
+def _accepted(row, events):
+    # Preserve the image-space gate when verifying a pre-tolerance archive.
+    # The angle to the camera ray also varies with the carton's position.
+    if events is not None and 'final_alignment' not in events:
+        aligned = abs(row['facing_deg']) < 1 and abs(row['center_error_px']) < 2
+    else:
+        aligned = final_alignment(events).accepts(row['center_error_mm']/1000, row['yaw_error_deg'])
+    return bool(aligned and row['in_frame'] and row['visible'] >= .7 and row['label_area_px2'] >= 200
+                and row['paper'] >= .20 and row['contrast'] >= 20 and row['ncc'] >= .70)
+
+
+def measure(i, m, d, rgb, face='+Y', *, events=None):
     """Use the RGB crop, visible surface and true silhouette from this state."""
     t = pose(d, 'head')
     silhouette = vision.project(t, vision.world(d, _mesh(i, face)[0]))
@@ -188,13 +205,31 @@ def measure(i, m, d, rgb, face='+Y'):
     nearby = float(np.median(gray[ring])) if ring.any() else 255.
     paper = float(np.mean((patch.min(2) > nearby+15.) & (np.ptp(patch, axis=2) < 34)))
     _, contrast = vision.appearance(rgb, uv)
-    accept = bool(abs(facing) < 1 and abs(center-319.5) < 2 and in_frame
-                  and visible >= .7 and area >= 200 and paper >= .20
-                  and contrast >= 20 and score >= .70)
-    return dict(facing_deg=float(facing), center_x_px=center, center_error_px=center-319.5,
-                box_xyxy_px=np.r_[low, high].tolist(), label_quad_px=uv.tolist(),
-                label_area_px2=area, in_frame=bool(in_frame),
-                visible=visible, paper=paper, contrast=contrast, ncc=score, accepted=accept)
+    box = d.body('carton')
+    yaw = float(np.degrees(np.arctan2(box.xmat[3], box.xmat[0])))
+    dy, da = alignment_errors(i, *box.xpos[:2], yaw, face)
+    row = dict(facing_deg=float(facing), center_x_px=center, center_error_px=center-319.5,
+               center_error_mm=1000*dy, yaw_deg=yaw, yaw_error_deg=da,
+               box_xyxy_px=np.r_[low, high].tolist(), label_quad_px=uv.tolist(),
+               label_area_px2=area, in_frame=bool(in_frame),
+               visible=visible, paper=paper, contrast=contrast, ncc=score)
+    row['accepted'] = _accepted(row, events)
+    return row
+
+
+def verified(report, summary, *, video=False):
+    """Check cached image evidence against the episode's own acceptance criteria."""
+    ev = summary['events']
+    samples = report['rows']
+    return (report.get('final_alignment') == ev.get('final_alignment')
+            and report['index'] == summary['scan']['index']
+            and report['target'] == summary['label']
+            and report['target']['face'] == summary['label_face']
+            and report['evidence'] == ('head.mp4' if video else 'simulated_head')
+            and report['lock_tick'] == ev['lock_i']
+            and report['return_start_tick'] == ev['return_start_i']
+            and report['passed'] and report['accepted_frames'] == len(samples) == 6
+            and all(r['accepted'] and _accepted(r, ev) for r in samples))
 
 
 def _video_frames(folder, q, lock):
@@ -271,18 +306,19 @@ def verify(i, base=OUT, video=False, *, folder=None):
         if j == 0:
             _check_model(i, m, face)
         np.testing.assert_array_equal(q[tick], d.qpos)
-        row = measure(i, m, d, rgb, face)
+        row = measure(i, m, d, rgb, face, events=ev)
         row.update(tick=tick, video_frame=frame, phase='pre_return' if j < 3 else 'home')
         rows.append(row)
     if len(rows) != 6 or rows[2]['tick'] > lock or rows[3]['tick'] < back:
         raise ValueError(f'Missing verification samples in {folder}')
-    yaw = float(np.degrees(np.arctan2(d.body('carton').xmat[3], d.body('carton').xmat[0])))
-    final = dict(facing_deg=rows[-1]['facing_deg'], center_error_px=rows[-1]['center_error_px'],
-                 yaw_deg=yaw, yaw_error_deg=(yaw-panels.YAW[face]+180.)%360.-180.)
+    final = {k: rows[-1][k] for k in ('facing_deg', 'center_error_px', 'center_error_mm',
+                                       'yaw_deg', 'yaw_error_deg')}
     report = dict(index=i, target=info(i, face), evidence='head.mp4' if video else 'simulated_head',
                   fps=30 if video else 25, lock_tick=lock, return_start_tick=back,
                   rows=rows, final=final, accepted_frames=sum(r['accepted'] for r in rows),
                   passed=all(r['accepted'] for r in rows))
+    if 'final_alignment' in ev:
+        report['final_alignment'] = final_alignment(ev).snapshot()
     suffix = '-video' if video else ''
     _write(folder/f'label{suffix}.json', report)
     print(f"{i:02d} {report['accepted_frames']}/6   {final['facing_deg']:+.3f}°   "

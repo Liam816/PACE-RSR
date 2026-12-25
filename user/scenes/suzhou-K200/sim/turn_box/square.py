@@ -5,7 +5,7 @@ from build import Z
 from motion import goal, smooth
 from scipy.spatial.transform import Rotation, Slerp
 from constraints.turn_box import DeckGuard
-from . import arms
+from . import arms, parcel
 
 
 def high_approach(p, target, *, inward=.075, outward=.10):
@@ -30,7 +30,7 @@ def high_approach(p, target, *, inward=.075, outward=.10):
         p.at(t, (tip, orient(smooth(t/2.)).as_matrix()))
 
 
-def square(m, x, y, a, style=0., *, state=None, center_y=.477):
+def square(m, x, y, a, style=0., *, state=None, face, alignment):
     """Passive centring after an early handoff, with the box still on the deck.
 
     The far end of the right cup array first bears on a vertical corner.
@@ -40,6 +40,7 @@ def square(m, x, y, a, style=0., *, state=None, center_y=.477):
     from copy import copy
     import physics
 
+    center_y, heading = parcel.target(face)
     guard = DeckGuard(m)
     attempts = []
     best = None
@@ -73,19 +74,18 @@ def square(m, x, y, a, style=0., *, state=None, center_y=.477):
             excursion = max(excursion,px-closest)
         if rejected:
             continue
-        r = trial.d.qpos[-4:]
-        yaw = np.degrees(np.arctan2(2*(r[0]*r[3]+r[1]*r[2]),1.-2*(r[2]**2+r[3]**2)))
-        err = 1000.*(trial.d.qpos[-6]-center_y)
-        row = dict(option=option, outward_mm=float(1000*excursion), yaw_deg=float(yaw),
-                   y_error_mm=float(err), tested_steps=trial.i, selected=False)
+        dy, da = parcel.alignment_error(trial.d.qpos, face)
+        row = dict(option=option, outward_mm=float(1000*excursion), yaw_deg=heading+da,
+                   y_error_mm=1000*dy, tested_steps=trial.i, selected=False)
         attempts.append(row)
-        score = max(excursion/.00005, abs(yaw%180.-90.)/.4, abs(err)/2.)
+        score = max(excursion/.00005, abs(da)/alignment.yaw_tolerance_deg,
+                    abs(dy)/alignment.center_tolerance_m)
         # Retain the outward-travel limit even when no candidate meets all
         # goals. The episode validator evaluates the resulting motion.
         rank = (excursion > .00005, score)
         if best is None or rank < best[0]:
             best = rank, p, back, row
-        if score < .92:
+        if excursion <= .00005 and alignment.accepts(dy,da):
             break
     if best is None:
         raise ValueError("no right-hand path with sufficient deck reserve")

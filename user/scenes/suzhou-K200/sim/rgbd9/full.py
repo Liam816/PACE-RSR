@@ -9,6 +9,7 @@ from scipy.spatial.transform import Rotation
 from build import AJ, DT, TABLE, D, vec
 from constraints.turn_box import deck_bounds
 from motion import goal, smooth
+from preferences import LEGACY_ALIGNMENT, final_alignment
 from rgbd9 import assets
 from turn_box import arms, heavy, scene, dynamics
 from turn_box.varied import at_wrist, command
@@ -464,7 +465,9 @@ def generate(m, i, s, face="+Y", *, guard=None, feedback=True, journal=None):
         path = ["push_i", "relay_i", "repush_i"]
     from turn_box.feedback import Servo
     from . import labels
-    servo = Servo(engine, ev, guard) if feedback else None
+    alignment = final_alignment()
+    ev["final_alignment"] = alignment.snapshot()
+    servo = Servo(engine, ev, guard, center_y=lambda x,a: labels.center_y(i,x,a,face)) if feedback else None
     if journal is not None:
         journal.update(events=ev,engine=engine)
     for stage in path + ["square_i"]:
@@ -476,7 +479,8 @@ def generate(m, i, s, face="+Y", *, guard=None, feedback=True, journal=None):
         poses.append(pose)
         print(f"{i:02d} {stage}", pose, flush=True)
         ev[stage] = len(cmd)
-        if servo and face == "-X" and stage=="push_i" and pose[1] <= .482:
+        if (servo and face == "-X" and stage == "push_i" and
+                (pose[1] <= .482 or alignment.accepts(*labels.alignment_errors(i,*pose,face)))):
             # Wait here for a second observation without manufacturing a left push.
             engine.cmd = np.vstack((cmd,np.tile(scene.HOME,(200,1))))
             cmd = engine.cmd
@@ -492,7 +496,7 @@ def generate(m, i, s, face="+Y", *, guard=None, feedback=True, journal=None):
                     raise ValueError(f"Carton {i:02d}: label not facing head before squaring: {view}")
             if servo:
                 yaw = labels.panels.YAW[face]
-                goal = (labels.center_y(i,pose[0],yaw,face),yaw)
+                goal = (labels.center_y(i,pose[0],pose[2],face),yaw)
                 if servo.finish_if_stable(goal):
                     cmd = engine.cmd
                     break
@@ -529,7 +533,6 @@ def generate(m, i, s, face="+Y", *, guard=None, feedback=True, journal=None):
             addition = command(m, p)
         if servo:
             if stage == "square_i":
-                goal = (labels.center_y(i,pose[0]-.025,yaw+.15,face),yaw)
                 ev.update(servo.drive(addition,stage,1,goal=goal,back=local["return_start_i"]))
                 x,_,a = servo.observe()
                 target = labels.center_y(i,x,a,face)
@@ -588,8 +591,8 @@ def audit(m, i, s, a, e, ev, poses, seed, face="+Y"):
     pull, off = ev["pull_i"], ev["off_i"]
     lock = ev["lock_i"]
     final = measure_pose(q[-1])
-    center_y = labels.center_y(i, final[0], final[2], face)
-    error = (final[2] - labels.panels.YAW[face] + 180) % 360 - 180
+    dy, error = labels.alignment_errors(i, *final, face)
+    alignment = final_alignment(ev) if 'final_alignment' in ev else LEGACY_ALIGNMENT
     lo, hi = m.jnt_range[AJ].T
     margin = min(np.minimum(p - lo, hi - p).min() for p in [q[:, AJ], a["ctrl"]])
     residual, controlled = correction(a, ev)
@@ -629,8 +632,7 @@ def audit(m, i, s, a, e, ev, poses, seed, face="+Y"):
         "turn": angle[off] - angle[pull] > 55.0 and (
             face == "-X" or abs(angle[-1] - angle[off]) > 60.0
         ),
-        "centered": abs(error) < 0.5
-        and abs(final[1] - center_y) < 0.004
+        "centered": alignment.accepts(dy, error)
         and abs(q[lock, -7:] - q[-1, -7:]).max() < 0.0002,
         "joint_limits": margin > 0 and speed < 3.1416,
         "approach": approach["passed"] and (relay is None or relay["passed"]),
@@ -664,7 +666,7 @@ def audit(m, i, s, a, e, ev, poses, seed, face="+Y"):
         "passive_deg": float(angle[-1] - angle[off]),
         "end_face_angle_deg": float(error),
         "transfer_y_mm": float(1000 * (q[-1, -6] - q[0, -6])),
-        "center_error_mm": float(1000 * (final[1] - center_y)),
+        "center_error_mm": float(1000 * dy),
         "min_transport_seals": int(n[pull - 160 : off].min()),
         "peak_powered_utilization": e.peak_powered_utilization,
         "first_seal_tick": int(active[0]) if active.size else None,
@@ -796,6 +798,8 @@ def replay(task, *, slot=None):
             "matching_fields": fields,
             "max_abs_qpos_error": float(abs(a["qpos"] - saved["qpos"]).max()),
         }
+        if "final_alignment" in summary["events"]:
+            result["final_alignment"] = final_alignment(summary["events"]).snapshot()
         print(i, result["success"], len(fields), result["max_abs_qpos_error"], flush=True)
         save(folder / "replay.json", result)
         return result

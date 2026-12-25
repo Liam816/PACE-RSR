@@ -13,7 +13,7 @@ import numpy as np
 
 from build import AJ, D, DT
 from turn_box import dynamics
-from preferences import (add_arm_paths_option, add_kvdb_option, prepare_head,
+from preferences import (add_arm_paths_option, add_kvdb_option, final_alignment, prepare_head,
                          wants_kvdb, write_arm_paths)
 from constraints.core import Episode, require
 from constraints.turn_box import (TABLE_RESERVE_M, MAX_OVERHANG_M, TurnBox,
@@ -86,6 +86,15 @@ class SingleLabel(TurnBox):
                     correction_strokes_mm=strokes,
                     correction_max_speed_mm_s=1000*controlled.max()/DT)
 
+    def check_alignment(self, q, alignment):
+        dy,yaw=parcel.alignment_error(q,self.setup.label)
+        require(alignment.accepts(dy,yaw),
+                f"label {self.setup.label} alignment error {dy*1000:.2f} mm, {yaw:.3f} deg")
+        return dict(final_yaw_deg=yaw,center_error_mm=1000*dy)
+
+    def final_pose(self, episode):
+        return self.check_alignment(episode.data['qpos'][-1],final_alignment(episode.events))
+
     def carton(self, episode):
         result = super().carton(episode)
         require(result["minimum_margin_mm"] >= 1000*TABLE_RESERVE_M,
@@ -123,8 +132,15 @@ class SingleLabel(TurnBox):
         m,a,ev=episode.model,episode.data,episode.events
         d=mj.MjData(m)
         label=parcel.label(self.setup.label)
+        alignment=final_alignment(ev)
         result={}
-        for name,i in (("pickup",ev["pull_i"]),("confirmed",ev["lock_i"]),("final",-1)):
+        lock=ev["lock_i"]
+        first=lock-(vision.REQUIRED-1)*vision.FRAME_STEPS
+        require(first>=ev["square_i"] and lock<len(a["qpos"]), "invalid confirmation window")
+        checks=[("pickup",ev["pull_i"])]
+        checks.extend((f"confirm_{j}",i) for j,i in enumerate(range(first,lock,vision.FRAME_STEPS),1))
+        checks.extend([("confirmed",lock),("final",-1)])
+        for name,i in checks:
             d.qpos[:]=a["qpos"][i]
             mj.mj_forward(m,d)
             angle=vision.facing(d,label)
@@ -144,8 +160,10 @@ class SingleLabel(TurnBox):
                 require(np.all(uv@parcel.FACES[face][1] > .12),"seal on wrong panel")
                 result["observed_grip"]=face
             else:
-                require(abs(angle)<1. and visible>=.7,"target label hidden or off-angle")
-                require(abs(center[0]-319.5)<2.,"off-centre carton")
+                self.check_alignment(d.qpos,alignment)
+                uv=vision.quad(d,label)
+                require(abs(angle)<90. and visible>=.7 and np.all((uv>=0)&(uv<=[639,479])),
+                        "target label hidden or outside head frame")
             result[name]=dict(error_deg=angle,center_px=center,visible=visible)
         return result
 
@@ -260,14 +278,23 @@ def trial(args, *, physics_seed=None):
 
 def replay(folder):
     m=mj.MjModel.from_xml_path(str(folder/'scene.xml'))
-    if dynamics.describe(m) != json.loads((folder/'summary.json').read_text()).get('dynamics'):
+    summary = json.loads((folder/'summary.json').read_text())
+    if dynamics.describe(m) != summary.get('dynamics'):
         raise ValueError('Replay packing mismatch')
     with np.load(folder/'trajectory.npz') as saved:
         data,e=record(m,saved['ctrl'],saved['valves'])
         for k in saved.files:
             np.testing.assert_allclose(data[k],saved[k],rtol=0,atol=1.e-9,err_msg=k)
-        save(folder/'replay.json',dict(samples=len(data['time']),fields=saved.files,
-             max_qpos_error=np.max(abs(data['qpos']-saved['qpos']))))
+        report = dict(samples=len(data['time']),fields=saved.files,
+                      max_qpos_error=np.max(abs(data['qpos']-saved['qpos'])))
+        ev = summary['events']
+        if summary['success'] and 'final_alignment' in ev:
+            limits = final_alignment(ev)
+            for t in (ev['lock_i'], -1):
+                require(limits.accepts(*parcel.alignment_error(data['qpos'][t], summary['label_face'])),
+                        'alignment mismatch during replay')
+            report['final_alignment'] = limits.snapshot()
+        save(folder/'replay.json', report)
 
 
 def render_head(slot):

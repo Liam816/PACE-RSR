@@ -13,6 +13,7 @@ from time import monotonic
 import numpy as np
 
 from photo.engine import sha
+from preferences import final_alignment
 from turn_box import dynamics
 from rgbd9 import assets, full, infeed, sequence, turns
 from rgbd9.physics_run import integrate, save
@@ -338,8 +339,7 @@ def run(folder, i, s, face, log, *, feedback=True):
     if not metrics["passed"]:
         return [k for k, v in metrics["checks"].items() if not v]
     save(folder / "sequence.json", metrics)
-    # Relative to the camera ray, a centered but slightly skewed box can
-    # still fail the angle gate despite passing the world-yaw check.
+    # Check that the prescribed label remains readable at the accepted pose.
     from rgbd9 import labels
 
     visual, _ = labels.verify(i, folder=folder)
@@ -364,8 +364,9 @@ def collect(task):
     dest = root / f"{slot:02d}"
     path = root / "attempts" / f"{slot:02d}.jsonl"
     if (dest / "summary.json").is_file():
-        if json.loads((dest / "summary.json").read_text())["seed"] != seed:
-            raise ValueError(f"Wrong batch seed in {dest}")
+        saved = json.loads((dest / "summary.json").read_text())
+        if saved["seed"] != seed or saved["events"].get("final_alignment") != final_alignment().snapshot():
+            raise ValueError(f"Wrong batch seed or final alignment settings in {dest}")
         return True
     first = 0
     if path.exists():

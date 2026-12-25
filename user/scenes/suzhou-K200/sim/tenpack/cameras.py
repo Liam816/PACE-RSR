@@ -51,7 +51,7 @@ def camera(folder):
     if i:
         if not (folder / "label.json").is_file():
             labels.verify(i, folder=folder)
-        if not json.loads((folder / "label.json").read_text())["passed"]:
+        if not labels.verified(json.loads((folder / "label.json").read_text()), row):
             raise ValueError(f"Failed label check {folder}")
     else:
         from .original import check_slot
@@ -62,7 +62,7 @@ def camera(folder):
     if i:
         if not (folder / "label-video.json").is_file():
             labels.verify(i, video=True, folder=folder)
-        if not json.loads((folder / "label-video.json").read_text())["passed"]:
+        if not labels.verified(json.loads((folder / "label-video.json").read_text()), row, video=True):
             raise ValueError(f"Failed recorded label check {folder}")
     fish = folder / "fisheye_1.mp4"
     if not fish.exists():

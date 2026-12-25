@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 
 from build import TABLE
+from preferences import final_alignment
 from turn_box import scene
 from . import assets, labels
 from .align import PROFILE
@@ -54,12 +55,20 @@ class ScannedLabels(unittest.TestCase):
                 q[-7:] = [x, labels.center_y(i, x, a, face), TABLE+half[2], cosine, 0, 0, sine]
                 wrong_face = q.copy()
                 wrong_face[-4:] = [-sine, 0, 0, cosine]
-                offset = q.copy()
-                offset[-6] += .04
-                cam = ScanCamera(np.repeat([q, wrong_face, offset], 3, axis=0), path)
+                def shifted(dy, da):
+                    angle = labels.panels.YAW[face]+da
+                    sample = q.copy()
+                    sample[-6] = labels.center_y(i, x, angle, face) + dy
+                    sample[-4] = np.cos(np.radians(angle/2))
+                    sample[-1] = np.sin(np.radians(angle/2))
+                    return sample
+
+                states = [q, wrong_face, shifted(.04, .2), shifted(.05, 5.),
+                          shifted(-.051, .2), shifted(0., -5.1)]
+                cam = ScanCamera(np.repeat(states, 3, axis=0), path)
                 labels._check_model(i, cam.m, face)
                 samples = []
-                for frame in (1, 4, 7):
+                for frame in range(1, 3*len(states), 3):
                     rgb, _ = cam.image(frame)
                     samples.append(labels.measure(i, cam.m, cam.d, rgb, face))
                     if frame == 1:
@@ -69,15 +78,38 @@ class ScannedLabels(unittest.TestCase):
                                            (190, 190, 190))
                         no_print = labels.measure(i, cam.m, cam.d, blank, face)
                         self.assertFalse(no_print['accepted'])
-                target, hidden, shifted = samples
+                target, hidden, offset, boundary, outside, skewed = samples
                 self.assertTrue(target['accepted'])
                 self.assertLess(abs(target['center_error_px']), .001)
                 self.assertEqual(target['visible'], 1.)
                 self.assertFalse(hidden['accepted'])
                 self.assertEqual(hidden['visible'], 0.)
-                self.assertFalse(shifted['accepted'])
-                self.assertGreater(abs(shifted['center_error_px']), 10.)
+                self.assertTrue(offset['accepted'])
+                self.assertGreater(abs(offset['center_error_px']), 10.)
+                self.assertFalse(labels._accepted(offset, {}))
+                self.assertAlmostEqual(boundary['center_error_mm'], 50.)
+                self.assertAlmostEqual(boundary['yaw_error_deg'], 5.)
+                self.assertTrue(boundary['accepted'])
+                self.assertFalse(outside['accepted'])
+                self.assertFalse(skewed['accepted'])
+                self.assertFalse(labels._accepted(dict(target, visible=.69), None))
                 del cam
+
+    def test_cached_label_policy_and_source(self):
+        snapshot = final_alignment().snapshot()
+        ev = dict(final_alignment=snapshot, lock_i=900, return_start_i=1020)
+        row = dict(scan={'index':1}, label={'face':'+Y'}, label_face='+Y', events=ev)
+        sample = dict(center_error_mm=40., yaw_error_deg=-4., in_frame=True, visible=.9,
+                      label_area_px2=250, paper=.5, contrast=25., ncc=.8, accepted=True)
+        report = dict(final_alignment=snapshot, index=1, target=row['label'], evidence='head.mp4',
+                      lock_tick=900, return_start_tick=1020, passed=True,
+                      accepted_frames=6, rows=[sample]*6)
+        self.assertTrue(labels.verified(report, row, video=True))
+        self.assertFalse(labels.verified(report, row))
+        self.assertFalse(labels.verified(dict(report, final_alignment={}), row, video=True))
+        self.assertFalse(labels.verified(dict(report, target={'face':'-Y'}), row, video=True))
+        sample['center_error_mm'] = 51.
+        self.assertFalse(labels.verified(report, row, video=True))
 
 
 if __name__ == '__main__':

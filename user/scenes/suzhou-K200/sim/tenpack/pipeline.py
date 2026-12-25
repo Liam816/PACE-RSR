@@ -9,6 +9,7 @@ from pathlib import Path
 from preferences import (
     add_arm_paths_option,
     add_kvdb_option,
+    final_alignment,
     wants_arm_paths,
     wants_kvdb,
 )
@@ -40,6 +41,9 @@ def complete(root, workers, *, verify=False, paths=True):
     tasks = [(root / f"{k:02d}", verify) for k in report.SLOTS]
     with ProcessPoolExecutor(workers) as pool:
         rows, records = zip(*pool.map(check_slot, tasks), strict=True)
+    limits = report.load(root / "settings.json").get("final_alignment")
+    if any(row["events"].get("final_alignment") != limits for row in rows):
+        raise ValueError("Different final alignment settings within batch")
     stats = report.summarize(root, rows, records)
     print("Distribution", stats["checks"], flush=True)
     if paths:
@@ -92,7 +96,15 @@ def main():
         "mass_assumed": True,
         "original_first_seed": 2026122500 + args.seed - collect.SEED,
     }
-    if (root / "settings.json").exists() and report.load(root / "settings.json") != settings:
+    # Verification uses the capture-time limits. Resuming generation must
+    # never mix previously accepted samples with a new operator preference.
+    saved = report.load(root / "settings.json") if (root / "settings.json").exists() else None
+    if args.verify and saved is not None:
+        if "final_alignment" in saved:
+            settings["final_alignment"] = final_alignment(saved).snapshot()
+    else:
+        settings["final_alignment"] = final_alignment().snapshot()
+    if saved is not None and saved != settings:
         p.error("Mismatch with settings.json")
     save(root / "settings.json", settings)
     for src in (PROFILE, PROFILE.with_name("alignment.jpg")):

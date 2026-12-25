@@ -1,4 +1,6 @@
 import unittest
+from unittest.mock import Mock
+from preferences import FinalAlignment, final_alignment
 import numpy as np
 from capture23.registration import sensor
 from build import TABLE
@@ -27,7 +29,41 @@ class FeedbackTests(unittest.TestCase):
         self.assertLess(fb.lengthen(.01,1.)[1],0)
         self.assertTrue(fb.satisfied(.001,.1,0,0))
         self.assertFalse(fb.satisfied(.001,.1,.01,0))
-        self.assertFalse(fb.satisfied(.001,.9,0,0))
+        self.assertTrue(fb.satisfied(.001,.9,0,0))
+        self.assertFalse(fb.satisfied(.001,.9,0,.65))
+
+    def test_operator_preferences_and_saved_limits(self):
+        limits = final_alignment()
+        self.assertEqual(limits, FinalAlignment(.05,5.))
+        for sign in (-1,1):
+            self.assertTrue(limits.accepts(sign*.05,sign*5.))
+            self.assertTrue(limits.accepts(sign*.05,sign*355.))
+            self.assertFalse(limits.accepts(sign*.050001,0.))
+            self.assertFalse(limits.accepts(0.,sign*5.001))
+        self.assertFalse(limits.accepts(float('nan'),0.))
+        self.assertFalse(limits.accepts(0.,float('inf')))
+        ev = {'final_alignment':FinalAlignment(.01,1.).snapshot()}
+        self.assertFalse(final_alignment(ev).accepts(.02,0.))
+        for bad in (True,-1.,0.,float('inf'),float('nan'),'5'):
+            with self.assertRaises(ValueError):
+                FinalAlignment(bad,5.)
+        with self.assertRaises(ValueError):
+            final_alignment({'final_alignment':{}})
+
+    def test_released_carton_within_tolerance_needs_no_reentry(self):
+        servo = fb.Servo.__new__(fb.Servo)
+        servo.engine, servo.events = Mock(), {}
+        servo.alignment = FinalAlignment(.05,5.)
+        servo.center_y = None
+        servo.observe = lambda: (1.30,.527,-175.)
+        servo.drive = Mock()
+        servo.recover((.477,180.),.14)
+        self.assertEqual(servo.events, {'termination':'settled'})
+        servo.drive.assert_not_called()
+        servo.observe = lambda: (1.30,.56,180.)
+        with self.assertRaisesRegex(ValueError, 'Outside recovery'):
+            servo.recover((.477,180.),.14)
+        servo.drive.assert_not_called()
 
     def test_phase_clock_and_hand_switch(self):
         trace = [dict(tick=100,mode='probe',hand='R'),dict(tick=148,mode='reverse',hand='L')]

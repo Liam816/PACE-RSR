@@ -197,6 +197,8 @@ def publish(root, target, rows, *, task, simulation, inspect, render_missing=Tru
                 meta = kvdb.metadata(root,dataset,cols)
             n = len(cols['joint_state'])
             streams.append((paths,n))
+            if 'final_alignment' in row.get('events',{}):
+                info['final_alignment'] = row['events']['final_alignment']
             if 'dynamics' in row:
                 info.update(mass_kg=row['mass_kg'], dynamics=row['dynamics'])
             info.update(alignment={k:sensors.signature(k, bool(row.get('scan'))) for k in paths},

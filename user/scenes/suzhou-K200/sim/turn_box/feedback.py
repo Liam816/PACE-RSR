@@ -6,6 +6,7 @@ from scipy.spatial.transform import Rotation
 from build import TABLE
 from capture23.registration import sensor, MODELS
 from motion import IK, smooth
+from preferences import final_alignment
 from . import vision
 
 PERIOD = 100  # 10 Hz policy; integration remains at 1 kHz
@@ -81,8 +82,9 @@ def contact(engine, hand):
                for pair in engine.d.contact.geom)
 
 
-def satisfied(dy, da, speed, omega):
-    return abs(dy)<.002 and -.18<da<.35 and abs(speed)<.0025 and abs(omega)<.6
+def satisfied(dy, da, speed, omega, alignment=None):
+    return ((alignment or final_alignment()).accepts(dy, da)
+            and abs(speed)<.0025 and abs(omega)<.6)
 
 
 def decision(touched, probing, speed, omega, remaining, da, final):
@@ -104,9 +106,11 @@ def lengthen(remaining, yaw):
 
 
 class Servo:
-    def __init__(self, engine, events, guard):
+    def __init__(self, engine, events, guard, *, center_y=None):
         self.engine, self.events, self.guard = engine, events, guard
         self.tracker = TopTracker(engine.m)
+        self.alignment = final_alignment(events)
+        self.center_y = center_y
         self.trace = events.setdefault('feedback', [])
         self.segments = events.setdefault('strokes', [])
 
@@ -115,6 +119,11 @@ class Servo:
         if p is None:
             raise ValueError(f'Insufficient visible head features at {self.engine.i}')
         return p
+
+    def errors(self, pose, goal):
+        x,y,a = pose
+        target = self.center_y(x,a) if self.center_y else goal[0]
+        return target-y, wrap(a-goal[1])
 
     def drive(self, reference, stage, hand, *, goal=None, back=None):
         """Consume a kinematic reference at a rate recomputed from each observation.
@@ -149,8 +158,9 @@ class Servo:
                        pose=pose.tolist() if pose is not None else None,
                        contact=bool(touched), rate=float(rate))
             if final and pose is not None:
-                row.update(dy_mm=float(1000*(goal[0]-pose[1])),
-                           yaw_deg=float(wrap(pose[2]-goal[1])))
+                dy, da = self.errors(pose, goal)
+                row.update(dy_mm=float(1000*dy), yaw_deg=float(da),
+                           within_tolerance=self.alignment.accepts(dy, da))
             if bias is not None:
                 row.update(feed_mm=float(1000*bias[0]), wrist_deg=float(bias[1]))
             self.trace.append(row)
@@ -186,7 +196,8 @@ class Servo:
             omega = wrap(now[2]-last[2])/elapsed
             distance += np.linalg.norm(now[:2]-last[:2])
             last = now
-            dy, da = (goal[0]-now[1], wrap(now[2]-goal[1])) if final else (0.,0.)
+            dy, da = self.errors(now,goal) if final else (0.,0.)
+            aligned = final and self.alignment.accepts(dy,da)
             probing = first is None or e.i-first<350
             mode, rate = decision(touched, probing, speed, omega, dy, da, final)
             if first is not None and not touched and not final:
@@ -197,7 +208,12 @@ class Servo:
                 stalled+=1
             else:
                 stalled=0
-            if stalled>12 and (not final or abs(dy)>.005):
+            # Permit the nominal push to coast down. Once the observed carton
+            # is at rest in the requested band, blend directly into withdrawal.
+            if aligned and not probing and satisfied(dy,da,speed,omega,self.alignment):
+                joint_shift = e.cmd[e.i-1,side] - reference[stop,side]
+                break
+            if stalled>12 and not aligned:
                 raise ValueError(f'{stage}: no progress')
             # Compensate the observed remaining stroke and heading near the
             # brake. Bias ramps continuously, so there is no joint reset.
@@ -207,6 +223,8 @@ class Servo:
             progress = np.minimum(stop,cursor+np.cumsum(previous+(rate-previous)*smooth(u)))
             j = progress.astype(int)
             block = reference[j]+(reference[np.minimum(j+1,stop)]-reference[j])*(progress-j)[:,None]
+            # Continue steering the loaded wrist during braking. Disabling
+            # this while the carton is still sliding can cause outward drift.
             if final and touched and cursor >= stop-760:
                 # Use the remaining robot motion, not the simulated load, to
                 # predict release. Observe rotation as it decelerates.
@@ -237,11 +255,17 @@ class Servo:
                 before = self.observe()
                 execute(np.tile(e.cmd[e.i-1],(180,1)))
                 now = self.observe()
-                dy,da = goal[0]-now[1],wrap(now[2]-goal[1])
+                dy,da = self.errors(now,goal)
                 speed,omega = (now[1]-before[1])/.18, wrap(now[2]-before[2])/.18
                 log('settle',now,contact(e,hand))
                 score = abs(dy)*1000+abs(da-.15)*4
-                if (satisfied(dy,da,speed,omega) or attempt==3 or sign*dy < -.002
+                if self.alignment.accepts(dy,da):
+                    if satisfied(dy,da,speed,omega,self.alignment):
+                        break
+                    if attempt==3:
+                        raise ValueError(f'{stage}: carton still moving')
+                    continue
+                if (attempt==3 or sign*dy < -.002
                         or score > best-.12):
                     break
                 best = score
@@ -282,7 +306,7 @@ class Servo:
         """Both hands are already clear. Confirm over time before skipping a stroke."""
         e = self.engine
         p = self.observe()
-        if not satisfied(goal[0]-p[1], wrap(p[2]-goal[1]), 0., 0.):
+        if not self.alignment.accepts(*self.errors(p,goal)):
             return False
         start = e.i
         e.cmd = np.vstack((e.cmd, np.tile(e.m.key_ctrl[0], (850,1))))
@@ -294,8 +318,8 @@ class Servo:
             if tick in (149,299,449,849):
                 q = self.observe()
                 elapsed = (tick-last_tick)/1000
-                if not satisfied(goal[0]-q[1], wrap(q[2]-goal[1]),
-                                 (q[1]-p[1])/elapsed,wrap(q[2]-p[2])/elapsed):
+                if not satisfied(*self.errors(q,goal), (q[1]-p[1])/elapsed,
+                                 wrap(q[2]-p[2])/elapsed, self.alignment):
                     raise ValueError('Lost alignment while checking stability')
                 self.trace.append(dict(tick=e.i-1, stage='square_i', hand=None, mode='settle',
                                        pose=q.tolist(), contact=False, rate=0.))
@@ -312,11 +336,13 @@ class Servo:
 
         e = self.engine
         x,y,a = self.observe()
-        dy, da = target[0]-y, wrap(a-target[1])
-        if abs(dy)<.0028 and -.25<da<.43:
+        dy, da = self.errors((x,y,a),target)
+        if self.alignment.accepts(dy,da):
             self.events['termination'] = 'settled'
             return
-        if abs(dy)>.025 or abs(da)>2.5:
+        # The bounded correction budget applies to excess outside the band.
+        if (abs(dy) > self.alignment.center_tolerance_m + .025 or
+                abs(da) > self.alignment.yaw_tolerance_deg + 2.5):
             raise ValueError(f'Outside recovery envelope {dy:.4f} m, {da:.2f} deg')
         hand = int(dy>=0)
         side, sign = 'LR'[hand], 2*hand-1
@@ -329,8 +355,9 @@ class Servo:
                         height=z,dip=-24*sign,invert=True)
         high_approach(path,point(.055),inward=.08,outward=.12*sign)
         path.arc(5.,lambda u:point(.055-.055*u),32)
-        path.arc(6.4,lambda u:point(-(.004+abs(dy))*u),44)
-        path.arc(7.6,lambda u:point(-(.004+abs(dy))*(1-u)+.08*u),30)
+        depth = .004 + min(abs(dy), .025)
+        path.arc(6.4,lambda u:point(-depth*u),44)
+        path.arc(7.6,lambda u:point(-depth*(1-u)+.08*u),30)
         path.joint(9.86,np.radians([-17,-54,10,-68,91,9,-20] if hand else
                                    [20,-43,-12,-84,-89,7,29]))
         path.home(12.1)

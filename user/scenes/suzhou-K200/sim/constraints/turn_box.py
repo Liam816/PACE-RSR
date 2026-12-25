@@ -173,6 +173,11 @@ class TurnBox:
     def travel(self, a, e):
         return dict(max_outward_mm=transport(a["qpos"][:,-7],self.rebound_tolerance_m))
 
+    def final_pose(self, episode):
+        yaw = (episode.data["yaw"][-1]-self.target_yaw_deg+90) % 180-90
+        require(abs(yaw)<self.angle_tolerance_deg, f"final yaw {yaw:.3f} deg")
+        return dict(final_yaw_deg=yaw)
+
     def carton(self, episode):
         a,e,m = episode.data, episode.events, episode.model
         q = a["qpos"]
@@ -181,12 +186,11 @@ class TurnBox:
         require(x[-1] < x[e["push_i"]] < x[0], "both drag and side stroke must bring box closer")
         require(abs(q[e["off_i"],-6]-.47) < .13, "not near centre before release")
         bounds = footprint(q,*deck_bounds(m),self.overhang_limit_m)
-        yaw = (a["yaw"][-1]-self.target_yaw_deg+90) % 180-90
-        require(abs(yaw)<self.angle_tolerance_deg, f"final yaw {yaw:.3f} deg")
+        final = self.final_pose(episode)
         require(a["tilt"].max() < .5 and a["supported"][-1], "carton tilted or unsupported")
         require(np.max(abs(q[-round(1/episode.dt):,-7:]-q[-1,-7:])) < .0001, "unstable finish")
         return dict(**bounds, approach_mm=1000*(x[0]-x[-1]), **travel,
-                    side_approach_mm=1000*(x[e["push_i"]]-x[-1]), final_yaw_deg=yaw)
+                    side_approach_mm=1000*(x[e["push_i"]]-x[-1]), **final)
 
     def clearances(self, episode):
         return audit_clearances(episode.model, episode.data["qpos"], episode.dt)

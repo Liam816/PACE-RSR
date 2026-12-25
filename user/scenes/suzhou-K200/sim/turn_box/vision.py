@@ -97,7 +97,8 @@ class Detector:
         self.run=0
         self.frames=[]
 
-    def update(self,i,q):
+    def update(self,i,q,*,aligned=None):
+        """Single-label callers check the world pose. Other tasks use optical facing."""
         import mujoco as mj
         d=self.view
         d.qpos[:]=q
@@ -107,7 +108,10 @@ class Detector:
         rgb=None
         candidates=[]
         for label in self.labels:
-            if abs(angles[label['face']])>FACING_LIMIT:
+            if aligned is None:
+                if abs(angles[label['face']])>FACING_LIMIT:
+                    continue
+            elif not aligned or abs(angles[label['face']])>=90.:
                 continue
             uv=quad(d,label)
             if np.any(uv<0) or np.any(uv>[639,479]) or cv2.contourArea(uv.astype('f'))<200:

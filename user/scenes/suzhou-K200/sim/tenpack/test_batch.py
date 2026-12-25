@@ -70,9 +70,11 @@ class TestTenpack(unittest.TestCase):
             "min_margin_mm": 10.0,
             "min_seals": 13,
             "yaw_error_deg": 0.1,
+            "final_center_error_mm": -38.5,
         }
         second = dict(row, action_sha256="c", start_xy_yaw=[1.29, -0.29, -90.0])
         result = report.distribution([row, second], False)
+        self.assertEqual(result["max_final_center_error_mm"], 38.5)
         self.assertFalse(result["passed"])
         self.assertFalse(result["checks"]["distinct_pad_paths"])
         self.assertFalse(result["checks"]["distinct_joint_paths"])

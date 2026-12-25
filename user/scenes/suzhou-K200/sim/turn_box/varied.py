@@ -7,6 +7,7 @@ from scipy.spatial.transform import Rotation
 
 from build import DT, Z, vec
 from motion import goal
+from preferences import final_alignment
 from constraints.turn_box import DeckGuard
 from .approach_check import ApproachGuard
 from .table_grip import pickup
@@ -211,10 +212,9 @@ class Policy:
                        if ev.get(k)==start)
             ref=command(self.m,p)
             if stage=='square_i':
-                yaw={'+X':180.,'-X':0.,'+Y':90.,'-Y':-90.}[self.setup.label]
-                target=(.482 if self.setup.label=='-Y' else .477,yaw)
+                target=parcel.target(self.setup.label)
                 ev.update(self.servo.drive(ref,stage,1,goal=target,back=round(back/DT)))
-                self.servo.recover(target,self.engine.half[int(yaw%180==0)])
+                self.servo.recover(target,self.engine.half[int(target[1]%180==0)])
             else:
                 self.servo.drive(ref,stage,int(stage=='relay_i'))
             self.cmd=self.engine.cmd
@@ -230,6 +230,13 @@ class Policy:
         from .vision import FRAME_STEPS
         e=self.engine
         ev=self.events
+        alignment=final_alignment()
+        ev['final_alignment']=alignment.snapshot()
+
+        def confirm(tick,q):
+            aligned=alignment.accepts(*parcel.alignment_error(q,self.setup.label))
+            return self.detect.update(tick,q,aligned=aligned)
+
         try:
             self.servo = (Servo(e,ev,lambda engine,_: self.guard.check(engine.d.qpos,engine.i))
                           if e.packing is not None else None)
@@ -272,17 +279,14 @@ class Policy:
                     self.append(closing.secondpush,self.s.second)
                 self.run_to(len(self.cmd))
             ev['square_i']=e.i
-            # The chamfered shell projects asymmetrically after a half turn.
-            # Shift the contact sweep by 5 mm on the reverse long face.
-            center_y=.482 if self.setup.label=='-Y' else .477
-            if self.setup.label=='-Y':
-                square=partial(square,center_y=center_y)
+            if self.setup.label[1]=='Y':
+                square=partial(square,face=self.setup.label,alignment=alignment)
             if self.servo:
                 self.append(square,self.s.square)
+                seen=False
                 for tick, q in self.servo.confirmation:
-                    seen = self.detect.update(tick,q)
-                pixel = parcel.bounds(self.detect.view,self.setup.label).mean(0)[0]
-                if not seen or abs(pixel-319.5)>=2. or abs(q[-6]-center_y)>=.002:
+                    seen=confirm(tick,q)
+                if not seen:
                     raise ValueError('target not seen and centred before return')
                 valves=np.zeros((len(self.cmd),2),bool)
                 valves[ev['on_i']:ev['off_i'],1]=True
@@ -296,13 +300,9 @@ class Policy:
                 for _ in range(FRAME_STEPS):
                     e.step((False,False))
                     self.guard.check(e.d.qpos,e.i)
-                # The centre of the projected silhouette depends on both the
-                # pose and which dimension of this box faces the camera.
-                if self.detect.update(e.i,e.d.qpos) and abs(e.d.qpos[-6]-center_y)<.002:
-                    pixel=parcel.bounds(self.detect.view,self.setup.label).mean(0)[0]
-                    if abs(pixel-319.5)<2.:
-                        ev['lock_i']=e.i
-                        break
+                if confirm(e.i,e.d.qpos):
+                    ev['lock_i']=e.i
+                    break
             if 'lock_i' not in ev:
                 raise ValueError("target not seen and centred before return")
             self.run_to(len(self.cmd)-1)

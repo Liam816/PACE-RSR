@@ -4,7 +4,11 @@
   "rollout": {
     "auto_kvdb": true,
     "visual_alignment": "dec23",
-    "auto_arm_paths": true
+    "auto_arm_paths": true,
+    "final_alignment": {
+      "center_tolerance_m": 0.05,
+      "yaw_tolerance_deg": 5.0
+    }
   },
   "tasks": {
     "setup": ["setup.sh"],

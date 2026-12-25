@@ -11,6 +11,7 @@ from scipy.spatial.transform import Rotation
 from build import AJ, SEAM
 from fonts import font
 from photo.engine import sha
+from preferences import LEGACY_ALIGNMENT, final_alignment
 from tables import DEPTH, DECK_LENGTH, LINE_LENGTH
 from turn_box.scene import HOME, NEAR
 from . import assets, labels, infeed, turns
@@ -84,7 +85,11 @@ def audit(i, folder):
                                  other_ms=int(touch[j:k,1-hand].sum()),
                                  yaw_change_deg=float(yaws[k]-yaws[j]),
                                  dy_mm=float((q[k,-6]-q[j,-6])*1000))
-        yaw_error = (end[-1] - labels.panels.YAW[face] + 180) % 360 - 180
+        dy, yaw_error = labels.alignment_errors(i, *end, face)
+        alignment = LEGACY_ALIGNMENT
+        if 'final_alignment' in ev:
+            alignment = final_alignment(ev)
+            row['final_alignment'] = alignment.snapshot()
         checks = dict(accepted=summary['success'] and summary['task']=='dual_arm_turn_and_center',
                       complete=len(q)>indices[-1] and min(np.diff(indices))>0,
                       label_turned=abs(turned['facing_deg'])<45 and turned['visible']>=.7,
@@ -95,11 +100,11 @@ def audit(i, folder):
                           s['touch_ms'] and not s['other_ms'] for s in strokes.values()),
                       no_simultaneous_contact=not touch.all(axis=1).any(),
                       unpowered=not valves[off:].any() and not sealed[left:].any(),
-                      square=abs(yaw_error)<.5 and
-                      abs(end[1]-labels.center_y(i,end[0],end[2],face))<.004,
+                      square=alignment.accepts(dy, yaw_error),
                       clear_return=not sealed[back:].any() and not touch[back:].any())
         row.update(infeed.describe(i, *start))
         row.update(start_xy_yaw=start.tolist(), end_xy_yaw=end.tolist(), initial_surface=initial,
+                   center_error_mm=1000*dy, yaw_error_deg=yaw_error,
                    roller_edge_y_m=float(corners[:,1].max()), min_seals=min_seals, strokes=strokes,
                    checks={k:bool(v) for k,v in checks.items()}, powered_deg=float(powered),
                    passive_deg=float(passive), duration_s=(len(q)-1)*.001,

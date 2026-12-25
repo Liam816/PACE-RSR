@@ -1,10 +1,52 @@
-"""Scene-local rendering preferences. Legacy entry points read the same manifest."""
+"""Scene-local rollout and rendering preferences. Legacy entry points read the same manifest."""
 import argparse
+from dataclasses import asdict, dataclass
+import math
 from functools import cache
 import json
 from pathlib import Path
 
 from foundation.scene import Scene
+
+
+@dataclass(frozen=True)
+class FinalAlignment:
+    """Accept a stable carton within both world-frame limits, including the edges."""
+    center_tolerance_m: float
+    yaw_tolerance_deg: float
+
+    def __post_init__(self):
+        for key, value in self.snapshot().items():
+            if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                raise ValueError(f"Invalid rollout.final_alignment.{key}")
+        if self.yaw_tolerance_deg > 180:
+            raise ValueError("Yaw tolerance cannot exceed a half turn")
+
+    def snapshot(self):
+        return asdict(self)
+
+    def accepts(self, dy_m, yaw_error_deg):
+        if not (math.isfinite(dy_m) and math.isfinite(yaw_error_deg)):
+            return False
+        # Quaternion conversion and subtracting two absolute positions can
+        # round an exact boundary outwards by a few floating-point units.
+        return bool(abs(dy_m) <= self.center_tolerance_m + 1e-12 and
+                    abs(math.remainder(yaw_error_deg, 360.)) <= self.yaw_tolerance_deg + 1e-12)
+
+
+LEGACY_ALIGNMENT = FinalAlignment(.004, .5)
+
+
+def final_alignment(ev=None):
+    """Freeze thresholds per trajectory so a later preference edit cannot relabel it."""
+    if ev is not None and 'final_alignment' in ev:
+        values = ev['final_alignment']
+    else:
+        manifest = Path(__file__).resolve().parents[1] / "scene.json"
+        values = json.loads(manifest.read_text())['rollout']['final_alignment']
+    if not isinstance(values, dict) or set(values) != {'center_tolerance_m', 'yaw_tolerance_deg'}:
+        raise ValueError('Expected center_tolerance_m and yaw_tolerance_deg in rollout.final_alignment')
+    return FinalAlignment(**values)
 
 
 @cache
