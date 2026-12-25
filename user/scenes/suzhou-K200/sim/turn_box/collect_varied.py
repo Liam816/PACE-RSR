@@ -12,6 +12,7 @@ import mujoco as mj
 import numpy as np
 
 from build import AJ, D, DT
+from turn_box import dynamics
 from preferences import (add_arm_paths_option, add_kvdb_option, prepare_head,
                          wants_kvdb, write_arm_paths)
 from constraints.core import Episode, require
@@ -81,7 +82,7 @@ class SingleLabel(TurnBox):
 
     def loaded(self,episode):
         m,a,ev=episode.model,episode.data,episode.events
-        require(m.body("carton").mass[0]==parcel.MASS_KG,"incorrect mass")
+        dynamics.describe(m)
         start,stop=ev["pull_i"],ev["off_i"]
         masks=a["sealed"][start-160:stop,1]
         require(masks.sum(1).min()>=heavy.MIN_SEALS,"insufficient continuous seal")
@@ -178,15 +179,16 @@ def measured(m,a,ev,setup=Setup()):
                 max_outward_mm=1000*(residual-np.minimum.accumulate(residual)).max())
 
 
-def trial(args):
+def trial(args, *, physics_seed=None):
     folder,seed,pose_seed,entry,setup=args
     cv2.setNumThreads(1)
     folder.mkdir(parents=True)
     start,s=draw(seed,setup) if setup.variant>=0 else sample(seed,pose_seed,entry)
     info=dict(seed=seed,pose_seed=pose_seed,start=asdict(start),motion=asdict(s),
-              mass_kg=parcel.MASS_KG,label_face=setup.label,grip_face=setup.grip,
+              label_face=setup.label,grip_face=setup.grip,
               route=setup.route,setup=asdict(setup),dt=DT,checks={},failures=[])
-    m=prepare(start,folder/'scene.xml',setup.label)
+    m=prepare(start,folder/'scene.xml',setup.label,physics_seed=physics_seed)
+    info.update(dynamics.metadata(m))
     print(folder.name,"seed",seed,flush=True)
     try:
         policy=Policy(m,start,s,setup)
@@ -242,6 +244,8 @@ def trial(args):
 
 def replay(folder):
     m=mj.MjModel.from_xml_path(str(folder/'scene.xml'))
+    if dynamics.describe(m) != json.loads((folder/'summary.json').read_text()).get('dynamics'):
+        raise ValueError('Replay packing mismatch')
     with np.load(folder/'trajectory.npz') as saved:
         data,e=record(m,saved['ctrl'],saved['valves'])
         for k in saved.files:

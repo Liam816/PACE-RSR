@@ -10,14 +10,14 @@ from motion import goal
 from constraints.turn_box import DeckGuard
 from .approach_check import ApproachGuard
 from .table_grip import pickup
-from . import arms, heavy, parcel, scene
+from . import arms, heavy, parcel, scene, dynamics
 from .task import Start
 from .setups import Setup
 
 FACE = '+Y'
 
 
-def prepare(start, path, face=FACE):
+def prepare(start, path, face=FACE, *, physics_seed=None):
     root = heavy.apply(parcel.apply(scene.calibrated_scene(), face))
     for geom in root.iter("geom"):
         if geom.get("name","").startswith("cup_"):
@@ -29,6 +29,7 @@ def prepare(start, path, face=FACE):
     q = np.fromstring(key.get("qpos"), sep=" ")
     q[-7:] = start.pose
     key.set("qpos", vec(q))
+    dynamics.apply(root, physics_seed)
     return scene.compile_scene(root, path)
 
 

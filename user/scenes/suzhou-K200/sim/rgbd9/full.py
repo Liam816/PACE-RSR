@@ -10,7 +10,7 @@ from build import AJ, DT, TABLE, D, vec
 from constraints.turn_box import deck_bounds
 from motion import goal, smooth
 from rgbd9 import assets
-from turn_box import arms, heavy, scene
+from turn_box import arms, heavy, scene, dynamics
 from turn_box.varied import at_wrist, command
 
 
@@ -84,7 +84,7 @@ def base_pick(i, seed=2468):
     )
 
 
-def model(i, p, path=None, face="+Y"):
+def model(i, p, path=None, face="+Y", *, physics_seed=None):
     """Build the full station on disk, or a collision-only model for IK tests."""
     root = heavy.apply(scene.calibrated_scene())
     half = assets.apply(root, i)
@@ -93,6 +93,7 @@ def model(i, p, path=None, face="+Y"):
     for geom in root.iter("geom"):
         if geom.get("name", "").startswith("cup_"):
             geom.set("friction", "1.05 .002 .0001")
+    dynamics.apply(root, physics_seed)
     pose = p.pose(half)
     box = root.find(".//body[@name='carton']")
     box.set("pos", vec(pose[:3]))
@@ -610,8 +611,7 @@ def audit(m, i, s, a, e, ev, poses, seed, face="+Y"):
         "initial_pose": q[0, -7:].tolist(),
         "final_pose": q[-1, -7:].tolist(),
         "transitions": poses,
-        "mass_kg": float(m.body_mass[e.box]),
-        "mass_source": "assumed uniform load, turn_box.heavy",
+        **dynamics.metadata(m),
         "duration_s": float(a["time"][-1]),
         "step_s": DT,
         "steps": len(q) - 1,
@@ -725,6 +725,8 @@ def replay(task, *, slot=None):
         if summary["sha256"][filename] != hashlib.sha256((folder / filename).read_bytes()).hexdigest():
             raise ValueError(f"Archive checksum mismatch for {folder / filename}")
     m = mj.MjModel.from_xml_path(str(folder / "scene.xml"))
+    if dynamics.describe(m) != summary.get("dynamics"):
+        raise ValueError("Replay packing mismatch")
     half = m.geom("carton_collision").size.copy()
     np.testing.assert_allclose(half, assets.half(i), atol=1e-9)
     with np.load(folder / "trajectory.npz", allow_pickle=False) as saved:

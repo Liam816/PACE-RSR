@@ -13,6 +13,7 @@ from time import monotonic
 import numpy as np
 
 from photo.engine import sha
+from turn_box import dynamics
 from rgbd9 import assets, full, infeed, sequence, turns
 from rgbd9.physics_run import integrate, save
 
@@ -292,7 +293,10 @@ def run(folder, i, s, face, log):
         return ["J5 angle outside range"]
     if max(map(abs, info["front_endpoints_mm"])) > 300 or abs(info["tilt_deg"]) > 30:
         return ["band"]
-    m = full.model(i, s, folder / "scene.xml", face)
+    key = dynamics.seed(log["seed"], log["slot"], log["attempt"])
+    log["physics_seed"] = key
+    m = full.model(i, s, folder / "scene.xml", face, physics_seed=key)
+    log.update(dynamics.metadata(m))
     cmd, valves, ev, poses = full.generate(m, i, s, face, guard=make_guard(m))
     a, e = integrate(m, assets.half(i), cmd, valves)
     row = full.audit(m, i, s, a, e, ev, poses, log["seed"], face)

@@ -7,9 +7,9 @@
 在 `user/scenes/suzhou-K200/` 目录下执行。第一次运行会检查本机环境和已入库的模型，构建相机渲染器。双相机渲染耗时较长，建议保留至少 90 GB 可用磁盘空间。脚本运行期间会阻止电脑空闲休眠。
 
 ```bash
-./tenpack.sh --folder results/k200-200 --seed 25122026
-./tenpack.sh --resume --folder results/k200-200 --seed 25122026
-./tenpack.sh --verify --folder results/k200-200 --seed 25122026
+./tenpack.sh --folder results/k200-packed --seed 25122026
+./tenpack.sh --resume --folder results/k200-packed --seed 25122026
+./tenpack.sh --verify --folder results/k200-packed --seed 25122026
 ```
 
 - 第一行启动新批次。默认种子为 25122026。自定义批次放在 `sim/results/` 下一级，例如 `--folder results/k200-next --seed 8137`。不给目录且原目录已存在时自动追加时间戳。
@@ -26,7 +26,7 @@
 - 从俯视图看，长边沿输送方向为 0°，逆时针为正。正放为 ±3°，总偏角限 ±30°。整批要求每种箱型的近侧面中点覆盖接缝两侧、正放和两个倾斜方向齐全、至少两种局部面单方向，全批覆盖四个侧面。每一条保存平移、角度、目标面、抓取偏移、腕部旋转和动作时长等参数。俯视图黑圈是面单，棕线是靠钢桌的一面。
 - 扫描箱用 `tenpack/collect.py`、`alternate.py`、`straights.py` 生成候选。原箱用 `original.py` 和 `original_pick.py`。多种可达起点按箱型分层，连续扰动由种子、槽位和重试号决定。失败后调整扰动范围或切换接触方案。大箱的对角线、手臂可达范围和护栏限制可行姿态，不能把最终样本当作整个矩形区域上的均匀分布。
 - 扫描箱面单来自各箱原纹理，换面时在其 UV 图集内调整。原场景箱使用独立面单网格，其局部坐标可能翻转 180°，四种局部贴标面对应两种相对进料方向。面单方向是箱体局部坐标轴，图上按实际箱姿显示。
-- 全部按 15 kg 均匀载荷建模。吸盘有效面积、压力、弹性与摩擦为仿真假设。相关数值见 `turn_box/heavy.py`。本批次适用于仿真研究，未在实机逐条复测。
+- 历史 k200-200 采用均匀 15 kg。新采集使用 [分布载荷及双路视觉](rollout-alignment.md)，请勿续写旧批。
 
 ## 生成与验收
 

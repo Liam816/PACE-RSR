@@ -6,6 +6,7 @@ import physics
 from build import CJ, DEFORM, DT, HALF
 from motion import VENT, smooth
 from .parcel import MASS_KG
+from . import dynamics
 
 
 MIN_SEALS = 12
@@ -45,13 +46,14 @@ class Engine(physics.Engine):
 
     def __init__(self, m, commands, vacuum=True, half=HALF):
         if not DEFORM:
-            raise ValueError("The 15 kg grasp requires individual deformable cups")
+            raise ValueError("The loaded grasp requires individual deformable cups")
         super().__init__(m, commands, vacuum, half)
-        if not np.isclose(m.body_mass[self.box], MASS_KG):
-            raise ValueError("Call heavy.apply before compiling the loaded carton")
+        self.dynamics = dynamics.describe(m)
+        seal_mu, pressure, self.fill_s = ((.69, PRESSURE_PA, FILL_TAU_S)
+            if self.packing is None else self.packing[3:])
         ids = np.array(sorted(self.cups, key=self.cups.get))
-        self.capacity_N = np.pi * m.geom_size[ids, 0]**2 * PRESSURE_PA * AREA_FACTOR
-        self.friction = np.minimum(.69, m.geom_friction[ids, 0])
+        self.capacity_N = np.pi * m.geom_size[ids, 0]**2 * pressure * AREA_FACTOR
+        self.friction = np.minimum(seal_mu, m.geom_friction[ids, 0])
         self._state = np.empty(mj.mj_stateSize(m, STATE))
 
     def reset(self):
@@ -94,7 +96,7 @@ class Engine(physics.Engine):
         shear = np.linalg.norm(f - axial[:, None]*n, axis=1)
         tension = np.maximum(axial, 0.)
         # The open vacuum line fills faster than the 160 ms bellows motion.
-        fill = -np.expm1(-(self.i*DT - self.started.ravel()[ids]) / FILL_TAU_S)
+        fill = -np.expm1(-(self.i*DT - self.started.ravel()[ids]) / self.fill_s)
         vent = smooth((self.close_at[ids//14] - (self.i-1)*DT) / VENT)
         limit = self.capacity_N[ids] * fill * vent
         usage = np.hypot(tension, shear/self.friction[ids]) / limit

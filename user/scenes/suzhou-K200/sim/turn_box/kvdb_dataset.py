@@ -13,6 +13,7 @@ import numpy as np
 
 from build import D
 from photo.engine import sha
+from turn_box import dynamics
 from photo import sensors
 from rollout.review import check_stream
 from . import kvdb
@@ -26,7 +27,8 @@ TASK = ("Use right-arm suction to turn the carton, release it and use alternatin
 
 
 def check_slot(folder, row):
-    if not row['success'] or row['failures'] or row['mass_kg'] != 15:
+    dynamics.verify(folder, row)
+    if not row['success'] or row['failures']:
         raise ValueError(f'Unchecked or unsuccessful episode {folder}')
     checks = row['checks']
     if (row['table']['outside_steps'] or checks['loaded']['min_seals'] < 12
@@ -190,6 +192,8 @@ def publish(root, target, rows, *, task, simulation, inspect, render_missing=Tru
                 meta = kvdb.metadata(root,dataset,cols)
             n = len(cols['joint_state'])
             streams.append((paths,n))
+            if 'dynamics' in row:
+                info.update(mass_kg=row['mass_kg'], dynamics=row['dynamics'])
             info.update(alignment={k:sensors.signature(k, bool(row.get('scan'))) for k in paths},
                         index=i,frames=n,trajectory_sha256=trajectory_hash,
                         camera_sha256={k:sha(v) for k,v in paths.items()})

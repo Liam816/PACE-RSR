@@ -12,6 +12,7 @@ from preferences import (
     wants_arm_paths,
     wants_kvdb,
 )
+from turn_box import dynamics
 from rgbd9 import assets, pipeline
 from rgbd9.align import PROFILE
 from turn_box import kvdb
@@ -86,7 +87,8 @@ def main():
         "per_carton": 20,
         "seam_band_mm": 300,
         "tilt_limit_deg": 30,
-        "mass_kg": 15,
+        "dynamics_model": dynamics.VERSION,
+        "mass_range_kg": list(dynamics.MASS_RANGE),
         "mass_assumed": True,
         "original_first_seed": 2026122500 + args.seed - collect.SEED,
     }

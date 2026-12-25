@@ -9,6 +9,7 @@ import numpy as np
 
 from build import AJ
 from photo.engine import sha
+from turn_box import dynamics
 from rgbd9 import assets, full, infeed, labels, sequence
 from rgbd9.mosaic import BOXES
 from turn_box import scene
@@ -28,7 +29,8 @@ def verify(folder, force=False):
     slot = int(folder.name)
     i = slot % 10
     row = load(folder / "summary.json")
-    if not row["success"] or row["mass_kg"] != 15:
+    dynamics.verify(folder, row)
+    if not row["success"]:
         raise ValueError(f"Unaccepted {folder}")
     check = folder / "replay.json"
     if i:
@@ -118,6 +120,9 @@ def metrics(folder, row):
             label_face=row["label_face"],
             grip_face=row["grip_face"],
             seed=row["seed"],
+            mass_kg=row["mass_kg"],
+            physics_seed=row.get("dynamics", {}).get("seed"),
+            com_m=row.get("dynamics", {}).get("com_m"),
             attempt=row.get("attempt"),
             **feed,
             start_xy_yaw=start.tolist(),

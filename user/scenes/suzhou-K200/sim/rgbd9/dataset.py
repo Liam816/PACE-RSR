@@ -7,6 +7,7 @@ import numpy as np
 
 from build import D
 from photo.engine import sha
+from turn_box import dynamics
 from turn_box.kvdb_dataset import publish
 from .assets import IDS, meta
 
@@ -26,7 +27,8 @@ def load(path):
 def inspect_scan(folder, row, full):
     i = row['scan']['index']
     scan = meta(i)
-    if row['scan']['id'] != IDS[i-1] or row['mass_kg'] != 15 or not row['success']:
+    dynamics.verify(folder, row)
+    if row['scan']['id'] != IDS[i-1] or not row['success']:
         raise ValueError(f'Unmatched or unaccepted scan {folder}')
     if row.get('unexpected') or row.get('seal_breaks') or not all(row['checks'].values()):
         raise ValueError(f'Invalid trajectory checks {folder}')

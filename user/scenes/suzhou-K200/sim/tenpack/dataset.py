@@ -4,6 +4,7 @@ from zipfile import ZipFile
 
 from photo import sensors
 from photo.engine import sha
+from turn_box import dynamics
 from rgbd9 import dataset
 from turn_box import kvdb_dataset, parcel
 
@@ -45,6 +46,8 @@ def export(root, target):
         raise ValueError("Require 200 successful, replayed trajectories")
     for k, row in enumerate(rows, 1):
         folder = root / f"{k:02d}"
+        if row.get("dynamics", {}).get("model") != dynamics.VERSION:
+            raise ValueError(f"Missing randomized dynamics in {folder}")
         if report.load(folder / "replay.json") != replay["episodes"][k - 1]:
             raise ValueError(f"Mismatched replay {folder}")
         if stats["episodes"][k - 1]["id"] != report.CARTONS[(k - 1) % 10][0]:
@@ -52,7 +55,8 @@ def export(root, target):
     simulation = {
         "source": "Suzhou K200",
         "task_type": "label_turn_square",
-        "mass_kg": 15,
+        "dynamics_model": dynamics.VERSION,
+        "mass_range_kg": list(dynamics.MASS_RANGE),
         "mass_assumed": True,
         "physics_hz": 1000,
         "initial_poses": {k: v for k, v in stats.items() if k != "episodes"},

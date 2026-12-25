@@ -6,11 +6,13 @@ from scipy.spatial.transform import Rotation
 from foundation.physics import MuJoCoEngine
 from foundation.physics.limits import project_interval, project_radius
 from build import D,DT,X,Z,SEAM,TABLE,HALF,AJ,CJ,STROKE,VAC_FORCE,K_CUP,D_CUP,M_CUP,DEFORM,SCENE,RESULTS,SJ,K_SIDE,D_SIDE,LATERAL
+from turn_box.dynamics import parameters, surface_mu
 from motion import VAC_START,VAC_STOP,VALVE_OFF,VENT,plan,smooth
 
 class Engine(MuJoCoEngine):
     """Valve controls sealing. Each bellows always retains its passive spring."""
     def __init__(self,m,commands,vacuum=True,half=HALF):
+        self.packing=parameters(m)
         self.enabled=vacuum
         self.half=half
         self.cart=m.geom('carton_collision').id
@@ -27,6 +29,7 @@ class Engine(MuJoCoEngine):
         super().__init__(m, commands)
     def initialize(self):
         self.d.qpos[AJ]=self.cmd[0]
+        self.update_surface()
         self.attached=False
         self.sealed=np.zeros((2,14),bool)
         self.started=np.full((2,14),np.inf)
@@ -100,7 +103,12 @@ class Engine(MuJoCoEngine):
         # Lumped negative-pressure contraction acts across each sealed slide.
         ramp=smooth((self.i*DT-self.started)/.16)*smooth((self.close_at[:,None]-self.i*DT)/VENT)
         d.qfrc_applied[CJ]=self.sealed*VAC_FORCE*ramp
+    def update_surface(self):
+        if self.packing is not None:
+            self.m.geom_friction[self.deck,0] = surface_mu(self.packing, self.d.qpos, self.half)
+
     def step(self,valves=None):
+        self.update_surface()
         if valves is None:
             valves=(False,self.enabled and round(VAC_START/DT)<=self.i<round(VALVE_OFF/DT))
         if self.attached or self.valves.any() or any(valves):

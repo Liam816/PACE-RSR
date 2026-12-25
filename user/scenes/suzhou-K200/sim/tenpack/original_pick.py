@@ -23,7 +23,7 @@ from constraints.turn_box import (
     transport,
 )
 from motion import smooth
-from turn_box import arms, heavy, parcel, table_grip, varied, vision
+from turn_box import arms, heavy, dynamics, parcel, table_grip, varied, vision
 from turn_box import collect_varied as cv
 from turn_box.batch import archive, save
 from turn_box.record import record
@@ -174,7 +174,6 @@ def trial(folder, seed, setup):
         "pose_seed": None,
         "start": asdict(start),
         "motion": asdict(s),
-        "mass_kg": parcel.MASS_KG,
         "label_face": setup.label,
         "grip_face": setup.grip,
         "route": setup.route,
@@ -185,7 +184,8 @@ def trial(folder, seed, setup):
         "transport_mode": "sealed_arc",
         "success": False,
     }
-    m = varied.prepare(start, folder / "scene.xml", setup.label)
+    m = varied.prepare(start, folder / "scene.xml", setup.label, physics_seed=dynamics.seed(seed, 10))
+    info.update(dynamics.metadata(m))
     print(folder.name, "seed", seed, flush=True)
     try:
         policy = Sweep(m, start, s, setup)

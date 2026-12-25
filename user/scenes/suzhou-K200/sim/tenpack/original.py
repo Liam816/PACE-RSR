@@ -19,7 +19,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from build import HALF, SEAM, D
-from turn_box import collect_varied, parcel, setups, vision
+from turn_box import dynamics, collect_varied, parcel, setups, vision
 from turn_box.batch import save
 from turn_box.task import Start
 
@@ -104,6 +104,7 @@ def check_slot(folder, row):
     from turn_box.setup_audit import series
 
     folder = Path(folder)
+    dynamics.verify(folder, row)
     report = json.loads((folder / "placement.json").read_text())
     if not report["passed"] or not valid(report["infeed"]):
         raise ValueError(f"Invalid entry or label in {folder}")
@@ -120,7 +121,6 @@ def check_slot(folder, row):
         row["transport_mode"] != "sealed_arc"
         or not row["success"]
         or row["failures"]
-        or row["mass_kg"] != 15
         or row["breaks"]
         or row["table"]["outside_steps"]
         or checks["loaded"]["min_seals"] < 12
@@ -163,7 +163,7 @@ def _attempt(stage, seed, cfg):
         stage.rename(stage.with_name(f"{stage.name}-partial-{count}"))
     if cfg.variant >= 5:
         return original_pick.trial(stage, seed, cfg)
-    return collect_varied.trial((stage, seed, None, "diverse", cfg))
+    return collect_varied.trial((stage, seed, None, "diverse", cfg), physics_seed=dynamics.seed(seed, 10))
 
 
 def collect(task):
@@ -196,6 +196,7 @@ def collect(task):
             save(root / "attempts" / f"{slot:02d}.json", trials)
             continue
         row = _attempt(stage, seed, cfg)
+        status["dynamics"] = row.get("dynamics")
         status["failures"] = row["failures"]
         if row["success"]:
             gate = presentation(stage, row)
