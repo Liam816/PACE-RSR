@@ -8,3 +8,5 @@ node_modules/
 **/sim/work/
 **/sim/results/
 *.log
+
+**/runtime.local.json

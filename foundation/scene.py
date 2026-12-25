@@ -86,12 +86,15 @@ class Scene:
         """Scene adapters pass these overrides to the common renderer."""
         return self.profiles[self.profile()].copy()
 
-    def run(self, task=None, profile=None, args=()) -> int:
+    def run(self, task=None, profile=None, args=(), *, runtime=None) -> int:
         task = task or self.default_task
         if task not in self.tasks:
             raise ValueError(f"未知任务 {task}，可选 {', '.join(self.tasks)}")
         selected = self.profile(profile)
         script, *params = self.tasks[task]
-        env = dict(os.environ, PSR_PROFILE=selected)
-        print(f"PSR · {self.root.name} · {task} · {selected}", flush=True)
+        if runtime is None:
+            from .settings import resolve
+            runtime = resolve(self.root)
+        env = dict(os.environ, PSR_PROFILE=selected, **runtime)
+        print(f"PSR · {self.root.name} · {task} · {selected} · {env['PSR_BACKEND']}", flush=True)
         return subprocess.run([self.root / script, *params, *args], cwd=self.root, env=env).returncode

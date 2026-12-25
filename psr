@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import sys
 
+from foundation import settings
 from foundation.scene import Scene, identifier
 
 ROOT = Path(__file__).resolve().parent
@@ -15,10 +16,18 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("list", help="列出本地场景")
-    for command, help_text in (("show", "查看任务与渲染配置"), ("new", "从 MJCF 模板创建场景"),
+    for command, help_text in (("doctor", "检查环境和所选后端"), ("build-optix", "编译场景的 NVIDIA 后端"),
+                               ("show", "查看任务与渲染配置"), ("new", "从 MJCF 模板创建场景"),
                                ("run", "运行场景，使用 -- 分隔传给场景脚本的参数")):
         sub = commands.add_parser(command, help=help_text)
         sub.add_argument("scene", help="user/scenes 下的场景目录名")
+        if command in ("doctor", "run"):
+            sub.add_argument("--runtime", help="本机执行配置 JSON 的路径")
+            sub.add_argument("--backend", choices=("auto", "embree", "optix"))
+            sub.add_argument("--devices", help="可用 CUDA 逻辑编号，例如 0,1")
+            sub.add_argument("--encoder", choices=("x264", "nvenc"))
+        if command == "doctor":
+            sub.add_argument("--probe", action="store_true", help="实际创建所选 GPU 上下文")
         if command == "run":
             sub.add_argument("task", nargs="?", help="省略时使用场景的 default_task")
             sub.add_argument("--profile", help="选用场景的渲染配置")
@@ -55,8 +64,14 @@ def main(argv):
             for name, options in scene.profiles.items():
                 print(f"  {name:16} {options or '沿用任务设置'}")
             return 0
-        return scene.run(args.task, args.profile, extra)
-    except (ValueError, OSError) as exc:
+        if args.action == "build-optix":
+            return settings.build_optix(scene.root)
+        env = settings.resolve(scene.root, config=args.runtime, backend=args.backend,
+                               devices=args.devices, encoder=args.encoder)
+        if args.action == "doctor":
+            return settings.doctor(scene.root, env, args.probe)
+        return scene.run(args.task, args.profile, extra, runtime=env)
+    except (ValueError, OSError, RuntimeError) as exc:
         parser.error(str(exc))
 
 
