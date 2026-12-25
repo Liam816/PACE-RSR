@@ -86,6 +86,11 @@ def parameters(m):
         return m.numeric(index).data.copy()
 
 
+def _inertia_tensor(axes_wxyz, principal):
+    rotation = Rotation.from_quat(np.roll(axes_wxyz, -1)).as_matrix()
+    return (rotation * principal) @ rotation.T
+
+
 def describe(m):
     params = parameters(m)
     box = m.body('carton')
@@ -94,8 +99,7 @@ def describe(m):
             raise ValueError('Missing packed-carton parameters')
         return None
     d = sample(m.geom('carton_collision').size, int(params[0]))
-    rotation = Rotation.from_quat(np.roll(box.iquat, -1)).as_matrix()
-    inertia = (rotation*box.inertia)@rotation.T
+    inertia = _inertia_tensor(box.iquat, box.inertia)
     cups = [m.geom(i) for i in range(m.ngeom) if m.geom(i).name.startswith('cup_')]
     floor, carton = m.geom('table_surface'), m.geom('carton_collision')
     if len(cups)!=28 or min([g.priority[0] for g in cups]+[floor.priority[0]]) <= carton.priority[0]:
@@ -116,6 +120,32 @@ def metadata(m):
     return dict(mass_kg=d['mass_kg'], mass_source=VERSION, dynamics=d)
 
 
+def _matches_sample(d, expected):
+    # BLAS reductions and the eigensolver can differ across CPU platforms.
+    # Keep every random draw, dimension and control parameter exact.
+    derived = {'com_m', 'inertia_kg_m2', 'principal_kg_m2', 'axes_wxyz'}
+    if d.keys() != expected.keys() or any(d[k] != expected[k] for k in d.keys() - derived):
+        return False
+
+    def close(a, b):
+        return np.allclose(a, b, rtol=0, atol=1e-12)
+
+    for key in derived:
+        value = np.asarray(d[key])
+        if (value.shape != np.shape(expected[key]) or value.dtype.kind not in 'fiu'
+                or not np.isfinite(value).all()):
+            return False
+        if key != 'axes_wxyz' and not close(value, expected[key]):
+            return False
+
+    # Eigenvectors can independently change sign subject to a right-handed
+    # basis. Compare the physical tensor, including orientation, in box axes.
+    if not close(np.linalg.norm(d['axes_wxyz']), 1.):
+        return False
+    tensor = _inertia_tensor(d['axes_wxyz'], d['principal_kg_m2'])
+    return close(tensor, d['inertia_kg_m2']) and close(tensor, expected['inertia_kg_m2'])
+
+
 def verify(folder, row):
     from . import leak
     root = ET.parse(folder/'scene.xml')
@@ -126,8 +156,11 @@ def verify(folder, row):
                 f".//numeric[@name='{VERSION}']") is not None:
             raise ValueError('Missing dynamics metadata')
         return
-    expected = sample(np.asarray(d['half_m']), d['seed'])
-    if row['mass_kg'] != d['mass_kg'] or d != expected:
+    collision = root.find(".//body[@name='carton']/geom[@name='carton_collision']")
+    if collision is None:
+        raise ValueError('Missing carton collision geometry')
+    expected = sample(np.fromstring(collision.get('size'), sep=' '), d['seed'])
+    if row['mass_kg'] != d['mass_kg'] or not _matches_sample(d, expected):
         raise ValueError('Stale dynamics metadata')
     numeric = root.find(f".//numeric[@name='{VERSION}']")
     if numeric is None:

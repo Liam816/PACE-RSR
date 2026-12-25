@@ -76,7 +76,7 @@ class SuctionQuota(unittest.TestCase):
             patch.object(pipeline.assets, "SIM", Path(tmp).resolve()),
             patch.object(pipeline.pipeline, "prepare") as prepare,
             patch.object(pipeline, "PROFILE", Path(tmp) / "head-fit.json"),
-            patch.object(pipeline, "ProcessPoolExecutor", side_effect=StopIteration),
+            patch.object(pipeline, "run_tasks", side_effect=StopIteration),
         ):
             pipeline.PROFILE.write_text("{}")
             pipeline.PROFILE.with_name("alignment.jpg").touch()
