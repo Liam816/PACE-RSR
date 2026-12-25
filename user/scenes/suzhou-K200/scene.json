@@ -1,6 +1,7 @@
 {
   "description": "苏州 K200 双臂转箱 · 自由仿真、实拍配准与重载采集",
   "default_task": "preview",
+  "optix_materials": "sim/photo/optix",
   "rollout": {
     "auto_kvdb": true,
     "visual_alignment": "dec23",
